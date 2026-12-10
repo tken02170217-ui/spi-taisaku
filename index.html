@@ -149,10 +149,10 @@
         background:linear-gradient(120deg, var(--blue) 0%, var(--violet) 130%); color:#fff;
         border-radius:var(--radius); padding:12px 16px; margin-bottom:14px; box-shadow:var(--shadow);
       }
-      .axis-banner .k{ font-size:.68rem; font-weight:700; letter-spacing:.14em; opacity:.85; line-height:1.3; }
+      .axis-banner .k{ font-size:1.12rem; font-weight:900; letter-spacing:.06em; line-height:1.3; }
       .axis-banner{ cursor:pointer; }
-      .point-rot{ display:grid; margin-top:3px; min-height:2rem; }
-      .point-slide{ grid-area:1/1; margin:0; font-size:.72rem; font-weight:700; line-height:1.4; opacity:0; visibility:hidden; transition:opacity .6s ease, visibility 0s linear .6s; }
+      .point-rot{ display:grid; margin-top:4px; min-height:2rem; }
+      .point-slide{ grid-area:1/1; margin:0; font-size:.8rem; font-weight:500; line-height:1.5; opacity:0; visibility:hidden; transition:opacity .6s ease, visibility 0s linear .6s; }
       .point-slide.on{ opacity:1; visibility:visible; transition:opacity .6s ease; }
       .point-slide .pl{ display:inline; }
       .point-dots{ display:flex; gap:4px; justify-content:center; margin-top:2px; }
@@ -473,7 +473,7 @@
 
       <section class="view" id="view-review">
         <h1 class="page-title display">復習</h1>
-        <p class="lead">間違えた問題を、忘れる頃に解き直せます。間違えたら翌日、正解するたびに間隔が伸びます（3日→7日→14日）</p>
+        <p class="lead">間違えた問題とスキップした問題を、忘れる頃に解き直せます。間違えたら翌日、正解するたびに3日後→7日後→14日後と間隔が伸びて、14日後の復習で正解したら卒業です。間違えたら翌日に戻ります</p>
         <div id="reviewMenu">
           <div class="stat-row">
             <div class="stat-box"><b id="rvRemain">0</b><span>復習</span></div>
@@ -521,7 +521,7 @@
           <li>今日のミッションは、全594問を1周＋苦手分野は2周目まで解く目標を、受験日までの日数で割った1日の目安。終えたらその日は完了</li>
           <li>「おすすめ」は次に解くもの。迷ったらおすすめの順に進めればOK</li>
           <li>演習で分野ごとに解き方を覚える。間違えた問題は「ミス集」に集まって、正解できたら消える</li>
-          <li>間違えた問題は復習タブでも、忘れる頃（翌日→3日→7日→14日）に解き直せる</li>
+          <li>間違えた問題は復習タブでも、忘れる頃（翌日→3日後→7日後→14日後）に解き直せる</li>
           <li>試験タブでは、セクション模試で時間配分を鍛えて、フル模試で本番通りに確認する。結果は成績タブでふり返れる</li>
         </ol>
       </div>
