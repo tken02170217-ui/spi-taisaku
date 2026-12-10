@@ -178,6 +178,7 @@
 
       .qmeta{ display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px; }
       .qtext{ font-size:1.05rem; font-weight:500; white-space:pre-wrap; margin:6px 0 14px; }
+      u.uline{ text-decoration:underline; text-decoration-thickness:2px; text-underline-offset:3px; text-decoration-skip-ink:none; }
       .passage{ background:var(--surface2); border-radius:12px; padding:14px; white-space:pre-wrap; font-size:.95rem; margin-bottom:14px; max-height:46vh; overflow:auto; }
       .choice{
         display:flex; gap:10px; align-items:flex-start; width:100%; text-align:left;
@@ -357,13 +358,6 @@
       <section class="view" id="view-practice">
         <h1 class="page-title display">演習</h1>
         <div id="practiceMenu">
-          <div class="row" style="margin:0 0 4px">
-            <span class="small" style="font-weight:700">1回の問題数</span>
-            <select id="setSize" style="width:auto; min-height:2.6rem">
-              <option value="5">5問</option>
-              <option value="10" selected>10問</option>
-            </select>
-          </div>
           <div id="catList"></div>
         </div>
         <div id="quizRoot"></div>
@@ -659,6 +653,41 @@ function bankCount(section, cat){
 /* ================= ユーティリティ ================= */
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+
+/* ================= 教材原文の下線再現 =================
+   UNDERLINE: { 問題id: { question:[{text,occurrence}], choices:{"選択肢index":[{text,occurrence}]}, passage:[{text,occurrence}] } }
+   text はバンク文字列にそのまま現れる部分文字列、occurrence はその文字列内での出現番号（1始まり）。
+   教材ページ画像で下線位置を確認済み。テキスト自体は変更せず、表示時に対象範囲だけ <u> で囲む。 */
+var UNDERLINE = {"gengo-03-001":{"question":[{"text":"仕方がないとして不十分でも受け入れること","occurrence":1}]},"gengo-03-002":{"question":[{"text":"小さな物事にこだわらず自在なさま","occurrence":1}]},"gengo-03-003":{"question":[{"text":"自分の考えを曲げても、相手の意向に従って気に入られようと努めること","occurrence":1}]},"gengo-03-004":{"question":[{"text":"詭（キ）弁","occurrence":1}]},"gengo-03-005":{"question":[{"text":"うちに深い意味がこめられていること","occurrence":1}]},"gengo-03-006":{"question":[{"text":"何かを非常にほしがること","occurrence":1}]},"gengo-03-007":{"question":[{"text":"それとなく教える","occurrence":1}]},"gengo-03-008":{"question":[{"text":"やむを得ない理由で省く","occurrence":1}]},"gengo-03-009":{"question":[{"text":"見込み","occurrence":1}]},"gengo-03-010":{"question":[{"text":"この分野","occurrence":1}]},"gengo-03-011":{"question":[{"text":"ちょっとしたきっかけで大事に発展しそうな状況","occurrence":1}]},"gengo-03-012":{"question":[{"text":"これから先がどうなっていくかというありさま","occurrence":1}]},"gengo-03-013":{"question":[{"text":"しのぎを削る","occurrence":1}]},"gengo-03-014":{"question":[{"text":"理解して、自分のものにする","occurrence":1}]},"gengo-03-015":{"question":[{"text":"物事の取り扱いや態度が乱暴・粗略であること","occurrence":1}]},"gengo-03-016":{"question":[{"text":"心をいため、悩ますこと","occurrence":1}]},"gengo-03-017":{"question":[{"text":"あるものの勢力が伸びて進出すること","occurrence":1}]},"gengo-03-018":{"question":[{"text":"その場の状況に応じて","occurrence":1}]},"gengo-03-019":{"question":[{"text":"相手の感情や思惑を気にせず思ったまま言う","occurrence":1}]},"gengo-03-020":{"question":[{"text":"道に外れた振る舞いなどに対するいきどおり","occurrence":1}]},"gengo-03-021":{"question":[{"text":"あげつらう","occurrence":1}]},"gengo-03-022":{"question":[{"text":"役に立たない骨折り","occurrence":1}]},"gengo-03-023":{"question":[{"text":"窮地から抜け出す方法","occurrence":1}]},"gengo-03-024":{"question":[{"text":"新しいことに自ら進んで取り組む","occurrence":1}]},"gengo-03-025":{"question":[{"text":"言いふらす","occurrence":1}]},"gengo-04-001":{"question":[{"text":"あがる","occurrence":1}],"choices":{"0":[{"text":"あがる","occurrence":1}],"1":[{"text":"あがる","occurrence":1}],"2":[{"text":"あがる","occurrence":1}],"3":[{"text":"あがる","occurrence":1}],"4":[{"text":"あがる","occurrence":1}]}},"gengo-04-002":{"question":[{"text":"控える","occurrence":1}],"choices":{"0":[{"text":"控える","occurrence":1}],"1":[{"text":"控える","occurrence":1}],"2":[{"text":"控える","occurrence":1}],"3":[{"text":"控える","occurrence":1}],"4":[{"text":"控える","occurrence":1}]}},"gengo-04-003":{"question":[{"text":"口","occurrence":1}],"choices":{"0":[{"text":"口","occurrence":1}],"1":[{"text":"口","occurrence":1}],"2":[{"text":"口","occurrence":1}],"3":[{"text":"口","occurrence":1}],"4":[{"text":"口","occurrence":1}]}},"gengo-04-004":{"question":[{"text":"たつ","occurrence":1}],"choices":{"0":[{"text":"たつ","occurrence":1}],"1":[{"text":"たつ","occurrence":1}],"2":[{"text":"たつ","occurrence":1}],"3":[{"text":"たつ","occurrence":1}],"4":[{"text":"たつ","occurrence":1}]}},"gengo-04-005":{"question":[{"text":"め","occurrence":1}],"choices":{"0":[{"text":"め","occurrence":1}],"1":[{"text":"め","occurrence":1}],"2":[{"text":"め","occurrence":1}],"3":[{"text":"め","occurrence":1}],"4":[{"text":"め","occurrence":1}]}},"gengo-04-006":{"question":[{"text":"時","occurrence":1}],"choices":{"0":[{"text":"時","occurrence":1}],"1":[{"text":"時","occurrence":1}],"2":[{"text":"時","occurrence":1}],"3":[{"text":"時","occurrence":1}],"4":[{"text":"時","occurrence":1}]}},"gengo-04-007":{"question":[{"text":"出す","occurrence":1}],"choices":{"0":[{"text":"出す","occurrence":1}],"1":[{"text":"出す","occurrence":1}],"2":[{"text":"出す","occurrence":1}],"3":[{"text":"出す","occurrence":1}],"4":[{"text":"出す","occurrence":1}]}},"gengo-04-008":{"question":[{"text":"一","occurrence":1}],"choices":{"0":[{"text":"一","occurrence":1}],"1":[{"text":"一","occurrence":1}],"2":[{"text":"一","occurrence":1}],"3":[{"text":"一","occurrence":1}],"4":[{"text":"一","occurrence":1}]}},"gengo-04-009":{"question":[{"text":"はかる","occurrence":1}],"choices":{"0":[{"text":"はかる","occurrence":1}],"1":[{"text":"はかる","occurrence":1}],"2":[{"text":"はかる","occurrence":1}],"3":[{"text":"はかる","occurrence":1}],"4":[{"text":"はかる","occurrence":1}]}},"gengo-04-010":{"question":[{"text":"とる","occurrence":1}],"choices":{"0":[{"text":"とる","occurrence":1}],"1":[{"text":"とる","occurrence":1}],"2":[{"text":"とる","occurrence":1}],"3":[{"text":"とる","occurrence":1}],"4":[{"text":"とる","occurrence":1}]}},"gengo-04-011":{"question":[{"text":"打つ","occurrence":1}],"choices":{"0":[{"text":"打つ","occurrence":1}],"1":[{"text":"打つ","occurrence":1}],"2":[{"text":"打つ","occurrence":1}],"3":[{"text":"打つ","occurrence":1}],"4":[{"text":"打つ","occurrence":1}]}},"gengo-04-012":{"question":[{"text":"わく","occurrence":1}],"choices":{"0":[{"text":"わく","occurrence":1}],"1":[{"text":"わく","occurrence":1}],"2":[{"text":"わく","occurrence":1}],"3":[{"text":"わく","occurrence":1}],"4":[{"text":"わく","occurrence":1}]}},"gengo-04-013":{"question":[{"text":"本","occurrence":1}],"choices":{"0":[{"text":"本","occurrence":1}],"1":[{"text":"本","occurrence":1}],"2":[{"text":"本","occurrence":1}],"3":[{"text":"本","occurrence":1}],"4":[{"text":"本","occurrence":1}]}},"gengo-05-001":{"question":[{"text":"で","occurrence":2}],"choices":{"0":[{"text":"で","occurrence":1}],"1":[{"text":"で","occurrence":1}],"2":[{"text":"で","occurrence":1}],"3":[{"text":"で","occurrence":1}],"4":[{"text":"で","occurrence":1}]}},"gengo-05-002":{"question":[{"text":"に","occurrence":2}],"choices":{"0":[{"text":"に","occurrence":1}],"1":[{"text":"に","occurrence":1}],"2":[{"text":"に","occurrence":1}],"3":[{"text":"に","occurrence":1}],"4":[{"text":"に","occurrence":1}]}},"gengo-05-003":{"question":[{"text":"の","occurrence":4}],"choices":{"0":[{"text":"の","occurrence":1}],"1":[{"text":"の","occurrence":1}],"2":[{"text":"の","occurrence":1}],"3":[{"text":"の","occurrence":1}],"4":[{"text":"の","occurrence":1}]}},"gengo-05-004":{"question":[{"text":"れる","occurrence":1}],"choices":{"0":[{"text":"れる","occurrence":1}],"1":[{"text":"れる","occurrence":1}],"2":[{"text":"れる","occurrence":1}],"3":[{"text":"れる","occurrence":1}],"4":[{"text":"れる","occurrence":1}]}},"gengo-05-005":{"question":[{"text":"より","occurrence":1}],"choices":{"0":[{"text":"より","occurrence":1}],"1":[{"text":"より","occurrence":1}],"2":[{"text":"より","occurrence":1}],"3":[{"text":"より","occurrence":1}],"4":[{"text":"より","occurrence":1}]}},"gengo-05-006":{"question":[{"text":"そうだ","occurrence":1}],"choices":{"0":[{"text":"そうだ","occurrence":1}],"1":[{"text":"そうだ","occurrence":1}],"2":[{"text":"そうだ","occurrence":1}],"3":[{"text":"そうだ","occurrence":1}],"4":[{"text":"そうだ","occurrence":1}]}},"gengo-05-007":{"question":[{"text":"つつ","occurrence":1}],"choices":{"0":[{"text":"つつ","occurrence":1}],"1":[{"text":"つつ","occurrence":1}],"2":[{"text":"つつ","occurrence":1}],"3":[{"text":"つつ","occurrence":1}],"4":[{"text":"つつ","occurrence":1}]}},"gengo-05-008":{"question":[{"text":"まい","occurrence":1}],"choices":{"0":[{"text":"まい","occurrence":1}],"1":[{"text":"まい","occurrence":1}],"2":[{"text":"まい","occurrence":1}],"3":[{"text":"まい","occurrence":1}],"4":[{"text":"まい","occurrence":1}]}},"gengo-05-009":{"question":[{"text":"ばかり","occurrence":1}],"choices":{"0":[{"text":"ばかり","occurrence":1}],"1":[{"text":"ばかり","occurrence":1}],"2":[{"text":"ばかり","occurrence":1}],"3":[{"text":"ばかり","occurrence":1}],"4":[{"text":"ばかり","occurrence":1}]}},"gengo-05-010":{"question":[{"text":"だけ","occurrence":1}],"choices":{"0":[{"text":"だけ","occurrence":1}],"1":[{"text":"だけ","occurrence":1}],"2":[{"text":"だけ","occurrence":1}],"3":[{"text":"だけ","occurrence":1}],"4":[{"text":"だけ","occurrence":1}]}},"gengo-05-011":{"question":[{"text":"ば","occurrence":1}],"choices":{"0":[{"text":"ば","occurrence":1}],"1":[{"text":"ば","occurrence":1}],"2":[{"text":"ば","occurrence":1}],"3":[{"text":"ば","occurrence":1}],"4":[{"text":"ば","occurrence":1}]}},"gengo-05-012":{"question":[{"text":"う","occurrence":1}],"choices":{"0":[{"text":"う","occurrence":1}],"1":[{"text":"う","occurrence":1}],"2":[{"text":"う","occurrence":1}],"3":[{"text":"う","occurrence":1}],"4":[{"text":"う","occurrence":1}]}},"gengo-05-013":{"question":[{"text":"なお","occurrence":1}],"choices":{"0":[{"text":"なお","occurrence":1}],"1":[{"text":"なお","occurrence":1}],"2":[{"text":"なお","occurrence":1}],"3":[{"text":"なお","occurrence":1}],"4":[{"text":"なお","occurrence":1}]}},"mock4-050":{"question":[{"text":"3つの要素","occurrence":1}],"passage":[{"text":"3つの要素","occurrence":1}]}};
+function nthOccurrenceIndex(s, sub, n){
+  var idx = -1;
+  for (var i = 0; i < n; i++){ idx = s.indexOf(sub, idx + 1); if (idx < 0) return -1; }
+  return idx;
+}
+/* 生テキストを下線範囲で分割し、各片を個別にエスケープしてから対象範囲だけ <u> で囲む。
+   アノテーションが無い・見つからない場合は従来どおり esc のみ（表示は変わらない）。 */
+function richHTML(raw, spans){
+  var s = String(raw == null ? "" : raw);
+  if (!spans || !spans.length) return esc(s);
+  var ranges = [];
+  spans.forEach(function(sp){
+    if (!sp || !sp.text) return;
+    var start = nthOccurrenceIndex(s, sp.text, sp.occurrence || 1);
+    if (start >= 0) ranges.push([start, start + sp.text.length]);
+  });
+  if (!ranges.length) return esc(s);
+  ranges.sort(function(a, b){ return a[0] - b[0]; });
+  var h = "", pos = 0;
+  ranges.forEach(function(r){
+    if (r[0] < pos) return;
+    h += esc(s.slice(pos, r[0])) + '<u class="uline">' + esc(s.slice(r[0], r[1])) + "</u>";
+    pos = r[1];
+  });
+  return h + esc(s.slice(pos));
+}
+function questionHTML(q){ var a = UNDERLINE[q.id]; return richHTML(q.question, a && a.question); }
+function passageHTML(q){ var a = UNDERLINE[q.id]; return richHTML(q.passage, a && a.passage); }
+function choiceHTML(q, i){ var a = UNDERLINE[q.id]; return richHTML(q.choices[i], a && a.choices && a.choices[String(i)]); }
 function shuffle(a){ var x = a.slice(); for (var i=x.length-1;i>0;i--){ var j = Math.floor(Math.random()*(i+1)); var t=x[i]; x[i]=x[j]; x[j]=t; } return x; }
 function fmtTime(sec){ sec = Math.max(0, Math.round(sec)); return Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0"); }
 function fmtDate(iso){ var d = new Date(iso); return (d.getMonth()+1)+"/"+d.getDate(); }
@@ -1157,6 +1186,12 @@ function correctAnswerText(q){
   if (isMultiQ(q)) return q.answerIndexes.map(function(i){ return "アイウエオカキクケコ".charAt(i) + "：" + q.choices[i]; }).join("、");
   return "アイウエオカキクケコ".charAt(q.answer) + "：" + q.choices[q.answer];
 }
+/* correctAnswerText のHTML版：選択肢部分に教材の下線を再現する */
+function correctAnswerHTML(q){
+  if (isInputQ(q)) return esc(String(q.answerText));
+  if (isMultiQ(q)) return q.answerIndexes.map(function(i){ return "アイウエオカキクケコ".charAt(i) + "：" + choiceHTML(q, i); }).join("、");
+  return "アイウエオカキクケコ".charAt(q.answer) + "：" + choiceHTML(q, q.answer);
+}
 function answerIsCorrect(q, chosen){
   if (isInputQ(q)) return normText(chosen) === normText(q.answerText);
   if (isMultiQ(q)) {
@@ -1171,13 +1206,12 @@ function explanationHTML(q, ok){
   var cls = ok === null ? "" : (ok ? "ok" : "ng");
   var h = '<div class="explain ' + cls + '">';
   h += '<div class="verdict ' + cls + '">' + (ok === null ? "スキップ（未解答）" : (ok ? "正解！" : "残念、不正解")) + '</div>';
-  h += '<div class="small" style="margin-top:4px">正解は <b>' + esc(correctAnswerText(q)) + "</b></div>";
+  h += '<div class="small" style="margin-top:4px">正解は <b>' + correctAnswerHTML(q) + "</b></div>";
   if (q.pattern) h += '<div style="margin-top:8px">解法パターン：<span class="pat">' + esc(q.pattern) + "</span></div>";
   if (q.steps && q.steps.length) { h += "<ol>" + q.steps.map(function(s){ return "<li>" + esc(s) + "</li>"; }).join("") + "</ol>"; }
   if (q.explanation) h += '<div style="margin-top:6px;white-space:pre-wrap">' + esc(q.explanation) + "</div>";
   var fid = q.formulaId || FORMULA_BY_CAT[q.category];
   if (fid) h += '<div style="margin-top:10px"><button class="btn ghost sm" type="button" data-formula="' + fid + '">公式集で確認する</button></div>';
-  h += '<div class="small muted" style="margin-top:8px">解法を口で説明できるか、自分に問いながら次へ進もう。</div>';
   if (q.verifyNote) h += '<div class="source-note">注記：' + esc(q.verifyNote) + "</div>";
   var sl = sourceLine(q); if (sl) h += '<div class="source-note">' + esc(sl) + "</div>";
   return h + "</div>";
@@ -1231,11 +1265,11 @@ function runQuiz(root, opts){
     if (q.verifyNote) h += '<div class="tiny muted" style="margin-bottom:6px">注記：' + esc(q.verifyNote) + "</div>";
     if (isReading) {
       h += '<div class="kbd-note"><b>長文読解の進め方（教材より）：</b>まず設問を先に読んでから本文を読む。選択肢は「消す」ボタンで消去法が使えるよ（極端な表現・本文にない内容は誤答になりやすい）。</div>';
-      h += '<div class="qtext" style="margin-top:12px">' + esc(q.question) + "</div>";
+      h += '<div class="qtext" style="margin-top:12px">' + questionHTML(q) + "</div>";
       h += '<button class="btn sub block" type="button" id="showPassageBtn">' + (state.passageShown ? "本文を隠す" : "本文を表示する") + "</button>";
-      h += '<div class="passage" id="passageBox" style="display:' + (state.passageShown ? "block" : "none") + ';margin-top:12px">' + esc(q.passage) + "</div>";
+      h += '<div class="passage" id="passageBox" style="display:' + (state.passageShown ? "block" : "none") + ';margin-top:12px">' + passageHTML(q) + "</div>";
     } else {
-      h += '<div class="qtext">' + esc(q.question) + "</div>";
+      h += '<div class="qtext">' + questionHTML(q) + "</div>";
     }
     h += '<div id="choicesBox">';
     if (isInputQ(q)) {
@@ -1244,7 +1278,7 @@ function runQuiz(root, opts){
     } else {
       if (isMultiQ(q)) h += '<p class="small muted" style="margin:4px 0 8px">当てはまるものを<b>すべて</b>選んでね（複数選択）。タップで選び直しもできるよ。</p>';
       q.choices.forEach(function(c, i){
-        h += '<div class="choice" data-ci="' + i + '" role="button" tabindex="0"><span class="mark">' + "アイウエオカキクケコ".charAt(i) + '</span><span class="cbody">' + esc(c) + '</span><button class="elim-btn" type="button" data-elim="' + i + '">消す</button></div>';
+        h += '<div class="choice" data-ci="' + i + '" role="button" tabindex="0"><span class="mark">' + "アイウエオカキクケコ".charAt(i) + '</span><span class="cbody">' + choiceHTML(q, i) + '</span><button class="elim-btn" type="button" data-elim="' + i + '">消す</button></div>';
       });
     }
     h += "</div>";
@@ -1596,9 +1630,22 @@ function renderQuotaCard(){
 <script>
 "use strict";
 /* ================= 演習 ================= */
-/* その分野の演習セッションを完了した回数（現在の学生の端末記録から数える） */
-function practiceRounds(cat){
-return myAttempts().filter(function(a){ return a.mode === "演習" && a.label === cat; }).length;
+/* 分野の周回状況：全記録（演習・実力テスト・試験形式・復習）から分野の各問題の解答回数（スキップ除く）を数える。
+   完了周回数＝全問題の解答回数の最小値（全問1回以上で1周完了）。現在の周回の進捗＝解答回数が「完了周回数＋1」回以上の問題数。 */
+function categoryRounds(section, cat){
+var qs = bank.questions.filter(function(q){ return q.section === section && q.category === cat && !q.mock; });
+var info = { done: 0, progress: 0, total: qs.length, answeredAny: false };
+if (!qs.length) return info;
+var counts = {};
+qs.forEach(function(q){ counts[q.id] = 0; });
+myAttempts().forEach(function(a){
+(a.details || []).forEach(function(d){ if (d && !d.skipped && counts[d.qid] !== undefined) counts[d.qid]++; });
+});
+var min = Infinity;
+qs.forEach(function(q){ var c = counts[q.id]; if (c > 0) info.answeredAny = true; if (c < min) min = c; });
+info.done = min;
+qs.forEach(function(q){ if (counts[q.id] >= min + 1) info.progress++; });
+return info;
 }
 function renderCatList(){
 var html = "";
@@ -1612,9 +1659,9 @@ bank.questions.forEach(function(q){ if (q.section === pair[0] && !q.mock && cats
 cats.forEach(function(cat){
 var n = bank.questions.filter(function(q){ return q.section === pair[0] && q.category === cat && !q.mock; }).length;
 if (!bank.questions.length) n = bankCount(pair[0], cat);
-var rounds = practiceRounds(cat);
-var cls = rounds >= 3 ? " done3" : rounds === 2 ? " done2" : rounds === 1 ? " done1" : "";
-var chip = rounds > 0 ? '<span class="loop-chip">' + Math.min(rounds, 3) + "周目</span>" : "";
+var ri = categoryRounds(pair[0], cat);
+var cls = ri.done >= 3 ? " done3" : ri.done === 2 ? " done2" : ri.done === 1 ? " done1" : "";
+var chip = ri.answeredAny ? '<span class="loop-chip">' + (ri.done > 0 ? Math.min(ri.done, 3) + "周目 " : "") + ri.progress + "/" + ri.total + "問</span>" : "";
 html += '<button class="cat-btn' + cls + '" type="button" data-cat="' + esc(cat) + '"' + (n===0? " disabled": "") + '><span class="cat-name">' + esc(cat) + chip + '</span><span class="cnt">' + (n===0? "問題バンク統合後に利用可": n + "問") + "</span></button>";
 });
 });
@@ -1626,10 +1673,9 @@ b.addEventListener("click", function(){ startPractice(b.dataset.cat);});
 }
 function startPractice(cat){
 if (!requireName()) return;
-var size = Number($("setSize").value || 10);
 var pool = shuffle(bank.questions.filter(function(q){ return q.category === cat && !q.mock;}));
 if (!pool.length) { toast("この分野の問題はまだ統合されていません"); return;}
-var qs = pool.slice(0, size);
+var qs = pool;
 $("practiceMenu").classList.add("hidden");
 runQuiz($("quizRoot"), {
 title: "演習：" + cat, mode: "practice", questions: qs, timeLimitSec: null,
@@ -1775,7 +1821,7 @@ if (o.skippedList && o.skippedList.length) {
 h += '<div style="margin-top:6px"><h3 style="margin:12px 0 4px;font-size:.95rem">スキップした問題の解説</h3>';
 o.skippedList.forEach(function(q, i){
 var title = String(q.question || "").replace(/\s*\n\s*/g, " ").slice(0, 60);
-h += '<div style="border-top:1px solid var(--line);padding:10px 0"><div class="small" style="font-weight:700">' + esc(title) + (String(q.question || "").length > 60 ? "…" : "") + '</div>' +
+h += '<div style="border-top:1px solid var(--line);padding:10px 0"><div class="small" style="font-weight:700">' + richHTML(title, (UNDERLINE[q.id] || {}).question) + (String(q.question || "").length > 60 ? "…" : "") + '</div>' +
 '<div class="qmeta" style="margin:4px 0 6px"><span class="chip grey">' + esc(q.category) + '</span><span class="chip amber">スキップ</span></div>' +
 '<button class="btn ghost sm" type="button" data-skip-explain="' + i + '">解説を見る</button><div class="hidden" data-skip-explain-body="' + i + '"></div></div>';
 });
@@ -1832,7 +1878,7 @@ var q = qById(id), r = store.review[id];
 var title = q ? String(q.question || "").split("\n")[0].slice(0, 42) : id;
 var overdue = r.due && r.due < today;
 return '<div class="row" style="padding:9px 0;border-bottom:1px solid var(--line);align-items:flex-start">' +
-'<div class="grow"><div class="small" style="font-weight:700">' + esc(title) + (title.length >= 42 ? "…" : "") + '</div>' +
+'<div class="grow"><div class="small" style="font-weight:700">' + (q ? richHTML(title, (UNDERLINE[q.id] || {}).question) : esc(title)) + (title.length >= 42 ? "…" : "") + '</div>' +
 '<div class="tiny muted">' + (q ? esc(q.category) + "／" : "") + "次回予定：" + (r.due ? fmtDue(r.due) : "今日") + (overdue ? "（期限を過ぎています）" : "") + '</div></div>' +
 '<span class="chip amber">段階：' + stageLabel(r) + "</span></div>";
 }
