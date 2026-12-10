@@ -389,12 +389,12 @@
         <div id="quotaCard"></div>
 
         <div class="card rec-card">
-          <h2>今日のおすすめ</h2>
+          <h2>おすすめ</h2>
           <div id="todayRec"></div>
         </div>
 
         <div class="card rec-card">
-          <h2>今日の復習</h2>
+          <h2>復習</h2>
           <div id="todayReviewCard"></div>
         </div>
       </section>
@@ -442,7 +442,7 @@
         <p class="lead">間違えた問題を、忘れる頃に解き直せます。間違えたら翌日、正解するたびに間隔が伸びます（3日→7日→14日）</p>
         <div id="reviewMenu">
           <div class="stat-row">
-            <div class="stat-box"><b id="rvRemain">0</b><span>今日の復習</span></div>
+            <div class="stat-box"><b id="rvRemain">0</b><span>復習</span></div>
             <div class="stat-box"><b id="rvGrad">0</b><span>卒業した問題</span></div>
             <div class="stat-box"><b id="rvTotal">0</b><span>復習の対象</span></div>
           </div>
@@ -973,7 +973,7 @@ function renderTodayReviewCard(){
   var el = $("todayReviewCard"); if (!el) return;
   var due = reviewDueIds();
   if (!due.length) {
-    el.innerHTML = '<p class="small muted" style="margin:0">今日の復習はありません</p>';
+    el.innerHTML = '<p class="small muted" style="margin:0">復習はありません</p>';
     return;
   }
   var firstQ = qById(due[0]);
@@ -2048,7 +2048,7 @@ return '<div class="row" style="padding:9px 0;border-bottom:1px solid var(--line
 }
 var byCat = {};
 due.forEach(function(id){ var q = qById(id); if (!q) return; (byCat[q.category] = byCat[q.category] || []).push(id); });
-var html = '<div class="card"><h2>今日の復習（' + due.length + '問）</h2>';
+var html = '<div class="card"><h2>復習（' + due.length + '問）</h2>';
 if (due.length) {
 html += due.map(rowHTML).join("");
 html += '<div style="margin-top:12px">';
