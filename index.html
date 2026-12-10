@@ -329,7 +329,7 @@
           <h2>このアプリの使い方</h2>
           <ol style="margin:6px 0 0 1.2em; padding:0" class="small">
             <li>右上のボタンから自分の名前を選ぶ（初回だけ）</li>
-            <li>まず実力テストで自分の実力を測ろう。言語・非言語20分ずつ。1問ごとの時間制限はありません。</li>
+            <li>まず実力テストで自分の実力を測ろう。言語・非言語30分ずつ。1問ごとの時間制限はありません。</li>
             <li>今日のミッションは受験日から逆算した1日の目安です。ミッションを終えたらその日は完了</li>
             <li>演習で分野ごとに解き方を覚える</li>
             <li>間違えた問題は復習タブで間隔をあけて解き直す（忘却曲線に沿って復習できます）</li>
@@ -885,15 +885,49 @@ function latestPlacementFrom(atts){
   for (var i = atts.length - 1; i >= 0; i--) if (atts[i].mode === "実力テスト") return atts[i];
   return null;
 }
-/* ミッション計算：目標総量 ＝ 全問1周 ＋ 苦手分野（最新の実力テストで正答率60%未満）の2周目。
+/* 苦手分野の共通判定：分野ごとに全記録（実力テスト・演習・試験形式、スキップ除く）を集計し、
+   解答数が5問以上なら累計正答率60%未満を苦手とする。5問未満の分野は最新の実力テストの
+   判定（60%未満）を仮判定として使う（実力テスト未受験なら判定なし）。 */
+function perCategoryFromAttempts(atts){
+  var per = {};
+  (atts || []).forEach(function(a){ (a.details || []).forEach(function(d){
+    if (!d || d.skipped || !d.category) return;
+    if (!per[d.category]) per[d.category] = { c: 0, t: 0 };
+    per[d.category].t += 1; if (d.correct) per[d.category].c += 1;
+  });});
+  return per;
+}
+function weakCatsFromAttempts(atts){
+  atts = atts || [];
+  var per = perCategoryFromAttempts(atts);
+  var pl = latestPlacementFrom(atts);
+  var plWeak = {};
+  if (pl) {
+    if (pl.perCat) Object.keys(pl.perCat).forEach(function(c){ var p = pl.perCat[c]; if (p && p.t > 0 && p.c / p.t < 0.6) plWeak[c] = true; });
+    if (pl.weakCats) pl.weakCats.forEach(function(c){ plWeak[c] = true; });
+  }
+  var cats = {};
+  Object.keys(per).forEach(function(c){ cats[c] = true; });
+  Object.keys(plWeak).forEach(function(c){ cats[c] = true; });
+  var weak = [];
+  Object.keys(cats).forEach(function(c){
+    var t = per[c] ? per[c].t : 0;
+    if (t >= 5) { if (per[c].c / per[c].t < 0.6) weak.push(c); }
+    else if (plWeak[c]) weak.push(c);
+  });
+  return weak;
+}
+/* ミッション計算：目標総量 ＝ 全問1周 ＋ 苦手分野（共通判定：累計5問以上で正答率60%未満、
+   5問未満は最新の実力テスト判定を仮判定）の2周目。
    進捗は「必要回数まで解いた回数」で数える（苦手分野は2回解いて初めて2周目完了）。
    計算日数 ＝ 受験日 − 今日（受験日当日を含めず、前日までに終わる計算）。 */
 function quotaInfoFor(atts, examDateStr){
   var total = bank.questions.length;
   if (!total) return null;
   var pl = latestPlacementFrom(atts);
+  var weakCatsComputed = weakCatsFromAttempts(atts);
   var weakSet = {};
-  (pl && pl.weakCats ? pl.weakCats : []).forEach(function(c){ weakSet[c] = true; });
+  weakCatsComputed.forEach(function(c){ weakSet[c] = true; });
   var need = {}, totalGoal = 0;
   bank.questions.forEach(function(q){
     var n = weakSet[q.category] ? 2 : 1;
@@ -921,7 +955,7 @@ function quotaInfoFor(atts, examDateStr){
     avgSec = ta ? tw / ta : 60;
   }
   return { totalGoal: totalGoal, done: done, remaining: remaining, days: days, quota: quota,
-    todayDone: todayDone, avgSec: avgSec, hasPlacement: !!pl, weakCats: pl && pl.weakCats ? pl.weakCats : [] };
+    todayDone: todayDone, avgSec: avgSec, hasPlacement: !!pl, weakCats: weakCatsComputed };
 }
 function quotaSnapshot(){
   var info = quotaInfoFor(myAttempts(), myExamDate());
@@ -976,32 +1010,30 @@ function nextStudyCategory(){
   }
   return null;
 }
-/* 正答率60%未満の苦手分野のうち、いちばん正答率が低いもの。なければ null */
+/* 共通判定で苦手とされた分野のうち、いちばん正答率が低いもの。なければ null
+   率は、累計5問以上なら累計正答率、5問未満なら実力テストの分野別正答率で比べる。 */
 function weakCategoryUnder60(){
-  var per = {};
-  myAttempts().forEach(function(a){ (a.details || []).forEach(function(d){
-    if (d.skipped) return;
-    if (!per[d.category]) per[d.category] = { c: 0, t: 0 };
-    per[d.category].t += 1; if (d.correct) per[d.category].c += 1;
-  });});
+  var atts = myAttempts();
+  var weak = weakCatsFromAttempts(atts);
+  if (!weak.length) return null;
+  var per = perCategoryFromAttempts(atts);
+  var pl = latestPlacementFrom(atts);
   var order = orderedPracticeCats();
   var orderIdx = {};
   order.forEach(function(o, i){ orderIdx[o.cat] = i; });
-  var worst = null, worstRate = 0.6, worstIdx = Infinity;
-  Object.keys(per).forEach(function(k){
-    if (!per[k].t) return;
-    var r = per[k].c / per[k].t;
-    if (r >= 0.6) return;
+  function effRate(cat){
+    if (per[cat] && per[cat].t >= 5) return per[cat].c / per[cat].t;
+    if (pl && pl.perCat && pl.perCat[cat] && pl.perCat[cat].t) return pl.perCat[cat].c / pl.perCat[cat].t;
+    if (per[cat] && per[cat].t) return per[cat].c / per[cat].t;
+    return 0;
+  }
+  var worst = null, worstRate = Infinity, worstIdx = Infinity;
+  weak.forEach(function(k){
+    var r = effRate(k);
     var idx = (k in orderIdx) ? orderIdx[k] : 999;
     if (r < worstRate - 1e-9 || (Math.abs(r - worstRate) < 1e-9 && idx < worstIdx)) { worstRate = r; worst = k; worstIdx = idx; }
   });
-  if (worst) return worst;
-  var pl = latestPlacementFrom(myAttempts());
-  if (pl && pl.weakCats && pl.weakCats.length) {
-    for (var i = 0; i < order.length; i++) if (pl.weakCats.indexOf(order[i].cat) >= 0) return order[i].cat;
-    return pl.weakCats[0];
-  }
-  return null;
+  return worst;
 }
 function missionAchievedToday(info){
   if (!info) return false;
@@ -1378,10 +1410,10 @@ function runQuiz(root, opts){
 }
 
 /* ================= 実力テスト =================
-   言語20分→非言語20分、各20問。1問ごとの時間制限・15秒バーなし。
+   言語30分→非言語30分、各30問。1問ごとの時間制限・15秒バーなし。
    出題は分野別演習の問題（模試以外・例題以外）から分野均等に抽出する。 */
-var PLACEMENT_MIN = 20;
-var PLACEMENT_N = 20;
+var PLACEMENT_MIN = 30;
+var PLACEMENT_N = 30;
 function pickPlacementQuestions(section){
   var pool = bank.questions.filter(function(q){ return q.section === section && !q.mock && !q.isExample; });
   var byCat = {};
@@ -1415,7 +1447,7 @@ function startPlacement(){
   $("view-home").classList.add("testing");
   var root = $("placementRoot");
   root.innerHTML = '<div class="card"><h2>実力テスト</h2>' +
-    '<p class="small" style="margin-top:0">言語（20分・20問）→ 非言語（20分・20問）の順に解きます。<b>1問ごとの時間制限はありません</b>。制限時間はセクションごとに20分で、時間切れになるとそのセクションは終了し、未解答の問題は未解答として次へ進みます。</p>' +
+    '<p class="small" style="margin-top:0">言語（30分・30問）→ 非言語（30分・30問）の順に解きます。<b>1問ごとの時間制限はありません</b>。制限時間はセクションごとに30分で、時間切れになるとそのセクションは終了し、未解答の問題は未解答として次へ進みます。</p>' +
     '<p class="small muted">分野が偏らないよう各分野から均等に出題します。分からない問題はスキップで進んでOK。結果から分野ごとの正答率と苦手分野が分かり、1日のミッションに反映されます。</p>' +
     '<button class="btn block" type="button" id="plGo">言語セクションをスタート</button>' +
     '<button class="btn sub block" type="button" id="plCancel" style="margin-top:10px">やめる</button></div>';
@@ -1494,14 +1526,15 @@ function renderPlacementCard(){
   var pl = currentStudent() ? latestPlacementFrom(myAttempts()) : null;
   if (!pl) {
     el.innerHTML = '<div class="card"><h2>実力テスト</h2>' +
-      '<p class="small" style="margin:0 0 12px"><b>まず実力テストを受けよう。</b>言語・非言語を20分ずつ解いて分野ごとの実力を測ると、苦手分野が分かり、1日のミッションに2周目として反映されるよ。1問ごとの時間制限はありません。</p>' +
+      '<p class="small" style="margin:0 0 12px"><b>まず実力テストを受けよう。</b>言語・非言語を30分ずつ解いて分野ごとの実力を測ると、苦手分野が分かり、1日のミッションに2周目として反映されるよ。1問ごとの時間制限はありません。</p>' +
       '<button class="btn block" type="button" id="plStartBtn">実力テストを受ける</button></div>';
   } else {
     var secs = pl.sections || {};
     function rt(sec){ var x = secs[sec]; if (!x) return "—"; var t = x.total || x.answered || 0; return t ? Math.round(x.correct / t * 100) + "%" : "—"; }
     var h = '<div class="card"><h2>実力テスト結果（' + fmtDate(pl.date) + '）</h2>';
     h += '<div class="row wrap" style="gap:8px"><span class="chip">言語 ' + rt("言語") + '</span><span class="chip">非言語 ' + rt("非言語") + '</span><span class="chip grey">平均 ' + (pl.avgSec || 0) + '秒/問</span></div>';
-    if (pl.weakCats && pl.weakCats.length) h += '<p class="small" style="margin:10px 0 0">苦手分野：' + pl.weakCats.map(esc).join("、") + '<br><span class="muted">ミッションにはこの分野の2周目が含まれています。</span></p>';
+    var weakNow = weakCatsFromAttempts(myAttempts());
+    if (weakNow.length) h += '<p class="small" style="margin:10px 0 0">苦手分野：' + weakNow.map(esc).join("、") + '<br><span class="muted">ミッションにはこの分野の2周目が含まれています。</span></p>';
     else h += '<p class="small muted" style="margin:10px 0 0">苦手分野（正答率60%未満）はありませんでした。</p>';
     h += '<button class="btn sub block" type="button" id="plStartBtn" style="margin-top:12px">もう一度測る</button></div>';
     el.innerHTML = h;
@@ -1885,9 +1918,10 @@ h += '<div class="bar-row"><span>' + sec + '</span><div class="bar-track"><div c
 h += '<p class="small muted" style="margin:6px 0 10px">1問あたり平均 ' + (plAtt.avgSec || 0) + '秒</p>';
 if (plAtt.perCat) {
 var pcats = Object.keys(plAtt.perCat).sort(function(a, b){ return (plAtt.perCat[a].c / Math.max(1, plAtt.perCat[a].t)) - (plAtt.perCat[b].c / Math.max(1, plAtt.perCat[b].t)); });
+var weakSetStatsPl = {}; weakCatsFromAttempts(atts).forEach(function(c){ weakSetStatsPl[c] = true; });
 h += pcats.map(function(c){
 var p = plAtt.perCat[c]; var r = p.t ? Math.round(p.c / p.t * 100) : 0;
-var weak = r < 60;
+var weak = !!weakSetStatsPl[c];
 return '<div class="bar-row"><span>' + esc(c) + (weak ? ' <span class="chip red">苦手</span>' : "") + '</span><div class="bar-track"><div class="bar-fill' + (weak ? " bad" : (r >= 70 ? " good" : "")) + '" style="width:' + r + '%"></div></div><span>' + r + '%</span></div>';
 }).join("");
 }
@@ -1911,11 +1945,13 @@ var cats = Object.keys(per);
 Object.keys(perSkip).forEach(function(c){ if (cats.indexOf(c) < 0) cats.push(c); });
 cats.sort(function(a,b){ var ra = per[a] ? per[a].c/per[a].t : -1, rb = per[b] ? per[b].c/per[b].t : -1; return ra - rb; });
 if (!cats.length) h += '<p class="small muted" style="margin:0">まだデータがないよ。演習を解くと分野別の正答率が出るよ。</p>';
+var weakSetStats = {}; weakCatsFromAttempts(atts).forEach(function(c){ weakSetStats[c] = true; });
 cats.forEach(function(cat){
 var has = !!(per[cat] && per[cat].t);
 var r = has ? Math.round(per[cat].c/per[cat].t*100) : 0;
-var cls = !has ? "" : (r >= 70? "good": (r < 50? "bad": ""));
-var tag = !has ? "" : (r >= 70? '<span class="chip green">得意</span>': (r < 50? '<span class="chip red">苦手</span>': '<span class="chip grey">普通</span>'));
+var isWeakCat = !!weakSetStats[cat];
+var cls = isWeakCat ? "bad" : (!has ? "" : (r >= 70? "good": ""));
+var tag = isWeakCat ? '<span class="chip red">苦手</span>' : (!has ? "" : (r >= 70? '<span class="chip green">得意</span>': '<span class="chip grey">普通</span>'));
 h += '<div class="bar-row"><span>' + esc(cat) + " " + tag + (perSkip[cat] ? ' <span class="chip amber">スキップ' + perSkip[cat] + "</span>" : "") + '</span><div class="bar-track"><div class="bar-fill ' + cls + '" style="width:' + r + '%"></div></div><span>' + (has ? r + "%" : "—") + "</span></div>";
 });
 h += "</div>";
@@ -1975,7 +2011,8 @@ var placement = null;
 for (var pi = atts.length - 1; pi >= 0; pi--) { if (atts[pi].mode === "実力テスト") { placement = atts[pi]; break; } }
 var quotaSnap = null, quotaDate = null;
 for (var qi = atts.length - 1; qi >= 0; qi--) { if (atts[qi].quota) { quotaSnap = atts[qi].quota; quotaDate = atts[qi].date || atts[qi].created_at || null; break; } }
-return { atts: atts, last: last, mocks: mocks, avgSec: totalA? Math.round(secW/totalA*10)/10: 0, per: per, reviewRemain: reviewRemain, reviewDue: reviewDue, totalSkip: totalSkip, placement: placement, quotaSnap: quotaSnap, quotaDate: quotaDate };
+var weakCatsSup = (typeof weakCatsFromAttempts === "function") ? weakCatsFromAttempts(atts) : [];
+return { atts: atts, last: last, mocks: mocks, avgSec: totalA? Math.round(secW/totalA*10)/10: 0, per: per, reviewRemain: reviewRemain, reviewDue: reviewDue, totalSkip: totalSkip, placement: placement, quotaSnap: quotaSnap, quotaDate: quotaDate, weakCats: weakCatsSup };
 }
 function supporterCardHTML(s, sum, fromServer){
 var h = '<div class="card" style="margin-bottom:12px"><div class="row"><h3 style="margin:0" class="grow">' + esc(s.name) + '</h3><span class="chip grey">最終学習日：' + (sum.last? fmtDate(sum.last): "まだなし") + "</span></div>";
@@ -1984,9 +2021,9 @@ if (sum.placement) {
 var psec2 = sum.placement.sections || {};
 var lrt = psec2["言語"] ? Math.round(psec2["言語"].correct / Math.max(1, psec2["言語"].total || psec2["言語"].answered) * 100) : null;
 var nrt = psec2["非言語"] ? Math.round(psec2["非言語"].correct / Math.max(1, psec2["非言語"].total || psec2["非言語"].answered) * 100) : null;
-h += '<div class="small" style="margin-top:4px">実力テスト（' + fmtDate(sum.placement.date || "") + '）：言語 ' + (lrt === null ? "—" : lrt + "%") + "／非言語 " + (nrt === null ? "—" : nrt + "%") + (sum.placement.weakCats && sum.placement.weakCats.length ? "／苦手：" + sum.placement.weakCats.map(esc).join("、") : "") + "</div>";
+h += '<div class="small" style="margin-top:4px">実力テスト（' + fmtDate(sum.placement.date || "") + '）：言語 ' + (lrt === null ? "—" : lrt + "%") + "／非言語 " + (nrt === null ? "—" : nrt + "%") + (sum.weakCats && sum.weakCats.length ? "／苦手：" + sum.weakCats.map(esc).join("、") : "") + "</div>";
 } else {
-h += '<div class="small" style="margin-top:4px">実力テスト：未受験</div>';
+h += '<div class="small" style="margin-top:4px">実力テスト：未受験' + (sum.weakCats && sum.weakCats.length ? "／苦手：" + sum.weakCats.map(esc).join("、") : "") + "</div>";
 }
 if (sum.quotaSnap) {
 var qpct = sum.quotaSnap.goal ? Math.round(sum.quotaSnap.done / sum.quotaSnap.goal * 100) : 0;
@@ -2001,7 +2038,8 @@ h += '<div class="small muted">フル模試 正答数の推移：' + sum.mocks.m
 }
 var cats = Object.keys(sum.per);
 if (cats.length) {
-h += '<div style="margin-top:8px">' + cats.map(function(c){ var r = Math.round(sum.per[c].c/sum.per[c].t*100); return '<div class="bar-row"><span>' + esc(c) + '</span><div class="bar-track"><div class="bar-fill" style="width:' + r + '%"></div></div><span>' + r + "%</span></div>";}).join("") + "</div>";
+var weakSetSup = {}; (sum.weakCats || []).forEach(function(c){ weakSetSup[c] = true; });
+h += '<div style="margin-top:8px">' + cats.map(function(c){ var r = Math.round(sum.per[c].c/sum.per[c].t*100); var w = !!weakSetSup[c]; return '<div class="bar-row"><span>' + esc(c) + (w ? ' <span class="chip red">苦手</span>' : "") + '</span><div class="bar-track"><div class="bar-fill' + (w ? " bad" : "") + '" style="width:' + r + '%"></div></div><span>' + r + "%</span></div>";}).join("") + "</div>";
 }
 h += '<div class="row" style="margin-top:8px"><input type="text" id="rename-' + s.id + '" value="' + esc(s.name) + '" aria-label="表示名" /><button class="btn sub sm" type="button" data-rename="' + s.id + '">名前を保存</button></div>';
 h += "</div>";
