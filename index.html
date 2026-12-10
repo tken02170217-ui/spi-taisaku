@@ -96,16 +96,16 @@
 
       .axis-banner{
         background:linear-gradient(120deg, var(--blue) 0%, var(--violet) 130%); color:#fff;
-        border-radius:var(--radius); padding:20px; margin-bottom:14px; box-shadow:var(--shadow);
+        border-radius:var(--radius); padding:14px 18px; margin-bottom:14px; box-shadow:var(--shadow);
       }
-      .axis-banner .k{ font-size:.75rem; font-weight:700; letter-spacing:.14em; opacity:.85; }
+      .axis-banner .k{ font-size:.72rem; font-weight:700; letter-spacing:.14em; opacity:.85; }
       .axis-banner{ cursor:pointer; }
-      .point-rot{ display:grid; margin-top:8px; }
-      .point-slide{ grid-area:1/1; margin:0; font-size:1.02rem; font-weight:700; line-height:1.75; opacity:0; visibility:hidden; transition:opacity .6s ease, visibility 0s linear .6s; }
+      .point-rot{ display:grid; margin-top:5px; min-height:2.55rem; }
+      .point-slide{ grid-area:1/1; margin:0; font-size:.8rem; font-weight:700; line-height:1.55; opacity:0; visibility:hidden; transition:opacity .6s ease, visibility 0s linear .6s; }
       .point-slide.on{ opacity:1; visibility:visible; transition:opacity .6s ease; }
       .point-slide .pl{ display:inline; }
-      .point-dots{ display:flex; gap:4px; justify-content:center; margin-top:12px; }
-      .point-dots button{ width:28px; height:28px; min-height:28px; border:none; border-radius:50%; background:transparent; padding:0; position:relative; }
+      .point-dots{ display:flex; gap:4px; justify-content:center; margin-top:6px; }
+      .point-dots button{ width:24px; height:24px; min-height:24px; border:none; border-radius:50%; background:transparent; padding:0; position:relative; }
       .point-dots button::after{ content:""; position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:9px; height:9px; border-radius:50%; background:rgba(255,255,255,.45); transition:background .3s, transform .3s; }
       .point-dots button.on::after{ background:#fff; transform:translate(-50%,-50%) scale(1.25); }
       @media (prefers-reduced-motion: reduce){ .point-slide, .point-slide.on{ transition:none; } .point-dots button::after{ transition:none; } }
@@ -311,11 +311,6 @@
         </div>
 
         <div class="card">
-          <h2>参考リンク集</h2>
-          <div id="refLinks"></div>
-        </div>
-
-        <div class="card">
           <h2>このアプリの使い方</h2>
           <ol style="margin:6px 0 0 1.2em; padding:0" class="small">
             <li>右上のボタンから自分の名前を選ぶ（初回だけ）</li>
@@ -325,6 +320,11 @@
             <li>間違えた問題は復習タブで間隔をあけて解き直す（忘却曲線に沿って復習できます）</li>
             <li>本番タブでフル模試・30分チャレンジに挑戦。解いた結果は成績タブでふり返れる</li>
           </ol>
+        </div>
+
+        <div class="card">
+          <h2>参考リンク集</h2>
+          <div id="refLinks"></div>
         </div>
 
         <div class="card">
