@@ -342,40 +342,44 @@
       .drill-q{ font-size:2rem; font-weight:900; text-align:center; padding:22px 0 8px; }
 
       /* ===== スマホ幅：問題画面（演習・試験・実力テスト・復習・ミス集）を詰めて1画面に収める =====
-         学生向けに文字と余白を詰め、設問＋選択肢＋操作ボタンがなるべく
-         スクロールなしで収まるバランスにする（タップしやすさは維持）。 */
+         学生向けに文字と余白をさらに詰め、設問＋選択肢＋操作ボタンが
+         スクロールなしで収まるバランスにする（タップ領域は最低限維持）。 */
       @media (max-width: 600px){
-        main{ padding:12px 12px 4px; }
-        .hud{ top:54px; padding:7px 11px; margin-bottom:9px; border-radius:12px; }
-        .hud .nums{ font-size:.72rem; }
-        .hud .nums b{ font-size:.92rem; }
-        .time-track{ margin-top:4px; height:6px; }
-        .q15{ margin-top:5px; }
-        .q15 .lbl{ font-size:.68rem; }
-        .q15-track{ height:7px; margin-top:2px; }
-        #quizRoot .card, #examRoot .card, #placementRoot .card, #reviewRoot .card, #missRoot .card{ padding:12px 12px 14px; }
-        #quizRoot .card:has(.quiz-actions), #examRoot .card:has(.quiz-actions), #placementRoot .card:has(.quiz-actions), #reviewRoot .card:has(.quiz-actions), #missRoot .card:has(.quiz-actions){ padding-bottom:14px; }
-        .qmeta{ gap:5px; margin-bottom:5px; }
-        .qmeta .chip{ font-size:.64rem; padding:2px 8px; }
-        .qtext{ font-size:.93rem; line-height:1.52; margin:3px 0 9px; }
-        .kbd-note{ font-size:.74rem; line-height:1.48; padding:7px 9px; }
-        .passage{ font-size:.86rem; line-height:1.58; padding:9px 11px; margin-bottom:9px; max-height:38vh; }
-        .choice{ font-size:.90rem; line-height:1.48; padding:9px 11px; margin-bottom:6px; min-height:2.85rem; gap:8px; border-radius:12px; border-width:1.5px; }
-        .explain{ padding:11px 12px; margin-top:9px; font-size:.90rem; line-height:1.58; }
-        .explain .verdict{ font-size:1.05rem; }
-        .explain h3{ font-size:.93rem; margin-bottom:4px; }
-        .explain ol{ margin:4px 0 4px 1.1em; }
-        #quizRoot .btn, #examRoot .btn, #placementRoot .btn, #reviewRoot .btn, #missRoot .btn{ padding:10px 13px; min-height:2.8rem; font-size:.92rem; }
+        main{ padding:8px 10px 2px; }
+        .hud{ top:48px; padding:5px 9px; margin-bottom:6px; border-radius:10px; }
+        .hud .nums{ font-size:.66rem; line-height:1.3; }
+        .hud .nums b{ font-size:.84rem; }
+        .time-track{ margin-top:3px; height:5px; }
+        .q15{ margin-top:3px; }
+        .q15 .lbl{ font-size:.62rem; line-height:1.25; }
+        .q15-track{ height:5px; margin-top:1px; }
+        #quizRoot .card, #examRoot .card, #placementRoot .card, #reviewRoot .card, #missRoot .card{ padding:10px 10px 11px; margin-bottom:10px; }
+        #quizRoot .card:has(.quiz-actions), #examRoot .card:has(.quiz-actions), #placementRoot .card:has(.quiz-actions), #reviewRoot .card:has(.quiz-actions), #missRoot .card:has(.quiz-actions){ padding-bottom:11px; }
+        .qmeta{ gap:4px; margin-bottom:3px; }
+        .qmeta .chip{ font-size:.58rem; padding:1px 6px; line-height:1.35; }
+        .qtext{ font-size:.84rem; line-height:1.42; margin:2px 0 6px; }
+        .kbd-note{ font-size:.68rem; line-height:1.36; padding:5px 7px; }
+        .passage{ font-size:.78rem; line-height:1.45; padding:7px 8px; margin-bottom:6px; max-height:28vh; border-radius:10px; }
+        .choice{ font-size:.82rem; line-height:1.36; padding:6px 9px; margin-bottom:4px; min-height:2.45rem; gap:6px; border-radius:10px; border-width:1.5px; }
+        .explain{ padding:8px 9px; margin-top:7px; font-size:.82rem; line-height:1.46; border-radius:10px; }
+        .explain .verdict{ font-size:.95rem; }
+        .explain h3{ font-size:.85rem; margin-bottom:3px; }
+        .explain ol{ margin:3px 0 3px 1em; }
+        #quizRoot .btn, #examRoot .btn, #placementRoot .btn, #reviewRoot .btn, #missRoot .btn{ padding:7px 11px; min-height:2.45rem; font-size:.85rem; }
+        #quizRoot input[type="text"], #quizRoot input[type="number"], #examRoot input[type="text"], #examRoot input[type="number"], #placementRoot input[type="text"], #placementRoot input[type="number"], #reviewRoot input[type="text"], #reviewRoot input[type="number"], #missRoot input[type="text"], #missRoot input[type="number"]{ padding:7px 10px; min-height:2.45rem; font-size:.85rem; }
         /* 操作ボタン行は下部固定：カードの左右・下パディングに合わせて全面幅に広げ、タブバーの上に留める */
-        .quiz-actions{ margin:10px -12px -14px; padding:9px 12px 10px; gap:8px; bottom:calc(3.6rem + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
-        .quiz-actions .btn{ min-height:2.8rem; }
-        .source-note{ margin-top:8px; padding-top:6px; font-size:.68rem; }
+        .quiz-actions{ margin:7px -10px -11px; padding:6px 10px 7px; gap:6px; bottom:calc(3.6rem + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+        .quiz-actions .btn{ min-height:2.45rem; }
+        .source-note{ margin-top:6px; padding-top:4px; font-size:.62rem; line-height:1.35; }
       }
       @media (max-width: 380px){
-        .qtext{ font-size:.90rem; }
-        .choice{ font-size:.88rem; padding:8px 10px; }
-        .quiz-actions{ gap:6px; }
-        .quiz-actions .btn{ padding:9px 10px; font-size:.88rem; }
+        .qtext{ font-size:.82rem; line-height:1.40; }
+        .choice{ font-size:.80rem; padding:5px 8px; min-height:2.35rem; margin-bottom:3px; }
+        .passage{ font-size:.76rem; max-height:26vh; padding:6px 7px; }
+        .explain{ font-size:.80rem; padding:7px 8px; }
+        .hud .nums{ font-size:.64rem; }
+        .quiz-actions{ gap:5px; }
+        .quiz-actions .btn{ padding:6px 8px; font-size:.82rem; min-height:2.35rem; }
       }
     </style>
   </head>
