@@ -231,7 +231,7 @@
       @media (prefers-reduced-motion: reduce){ .q15-fill.over{ animation:none; } .btn:active{ transform:none; } }
 
       /* ===== 問題画面の操作ボタン行：タブバーの上に下部固定（sticky） =====
-         回答する／スキップ／やめる／次の問題へ を常に押せるようにする。
+         スキップ／やめる／次の問題へ（と複数選択・入力式の確定ボタン）を常に押せるようにする。
          bottom はタブバー（ボタン min-height 3.6rem ＋ セーフエリア）分を確保し、
          重ならないようにする。カード下部とルート下部に余白を取り、
          スティッキーな行が最後の内容（出典など）を隠さないようにする。 */
@@ -266,10 +266,6 @@
       .choice.sel{ border-color:var(--blue); background:var(--blue-soft); }
       .choice.correct{ border-color:var(--green); background:var(--green-soft); }
       .choice.wrong{ border-color:var(--red); background:var(--red-soft); }
-      .choice.eliminated{ opacity:.42; }
-      .choice.eliminated .cbody{ text-decoration:line-through; }
-      .elim-btn{ flex:none; border:1.5px solid var(--line); background:var(--surface); color:var(--muted); border-radius:9px; padding:4px 9px; font-size:.75rem; font-weight:700; min-height:2rem; }
-      .elim-btn.on{ background:var(--red); border-color:var(--red); color:#fff; }
       .explain{ border-radius:14px; padding:16px; margin-top:14px; background:var(--surface2); border:1px solid var(--line); }
       .explain.ok{ background:var(--green-soft); border-color:var(--green); }
       .explain.ng{ background:var(--red-soft); border-color:var(--red); }
@@ -365,7 +361,6 @@
         .kbd-note{ font-size:.74rem; line-height:1.48; padding:7px 9px; }
         .passage{ font-size:.86rem; line-height:1.58; padding:9px 11px; margin-bottom:9px; max-height:38vh; }
         .choice{ font-size:.90rem; line-height:1.48; padding:9px 11px; margin-bottom:6px; min-height:2.85rem; gap:8px; border-radius:12px; border-width:1.5px; }
-        .elim-btn{ padding:3px 8px; font-size:.68rem; }
         .explain{ padding:11px 12px; margin-top:9px; font-size:.90rem; line-height:1.58; }
         .explain .verdict{ font-size:1.05rem; }
         .explain h3{ font-size:.93rem; margin-bottom:4px; }
@@ -1390,7 +1385,11 @@ function runQuiz(root, opts){
   var startedAt = Date.now(), qStartedAt = Date.now();
   var remain = opts.timeLimitSec || null;
   var timerInt = null, q15Int = null;
-  var state = { selected: null, selectedSet: {}, textVal: "", eliminated: {}, answered: false, passageShown: false };
+  var state = { selected: null, selectedSet: {}, textVal: "", answered: false, passageShown: false };
+  /* 試験・実力テスト・復習は、タップで記録して次の問題へ進むモード */
+  var instantAdvance = (opts.mode === "exam" || opts.mode === "placement" || opts.mode === "review");
+  /* 回答確定直後の二重タップで次の問題を誤って回答しないための入力ロック期限 */
+  var inputLockUntil = 0;
 
   function stopTimers(){ if (timerInt) clearInterval(timerInt); if (q15Int) clearInterval(q15Int); timerInt = q15Int = null; }
   function elapsedTotal(){ return (Date.now() - startedAt) / 1000; }
@@ -1415,7 +1414,7 @@ function runQuiz(root, opts){
   function render(){
     stopTimers();
     var q = qs[idx];
-    state = { selected: null, selectedSet: {}, textVal: "", eliminated: {}, answered: false, passageShown: !!q.passage && !!q.question && q.question.indexOf("述べられている") >= 0 };
+    state = { selected: null, selectedSet: {}, textVal: "", answered: false, passageShown: !!q.passage && !!q.question && q.question.indexOf("述べられている") >= 0 };
     qStartedAt = Date.now();
     var isReading = !!q.passage;
     var h = hudHTML();
@@ -1428,7 +1427,7 @@ function runQuiz(root, opts){
     if (opts.mode === "review") { var r = store.review[q.id]; if (r && !r.graduated) h += '<span class="chip amber">復習の段階：' + stageLabel(r) + "</span>"; }
     h += "</div>";
     if (isReading) {
-      h += '<div class="kbd-note"><b>長文読解の進め方（教材より）：</b>まず設問を先に読んでから本文を読む。選択肢は「消す」ボタンで消去法が使えるよ（極端な表現・本文にない内容は誤答になりやすい）。</div>';
+      h += '<div class="kbd-note"><b>長文読解の進め方（教材より）：</b>まず設問を先に読んでから本文を読む。極端な表現・本文にない内容は誤答になりやすい。</div>';
       h += '<div class="qtext" style="margin-top:12px">' + questionHTML(q) + "</div>";
       h += '<button class="btn sub block" type="button" id="showPassageBtn">' + (state.passageShown ? "本文を隠す" : "本文を表示する") + "</button>";
       h += '<div class="passage" id="passageBox" style="display:' + (state.passageShown ? "block" : "none") + ';margin-top:12px">' + passageHTML(q) + "</div>";
@@ -1442,18 +1441,20 @@ function runQuiz(root, opts){
     } else {
       if (isMultiQ(q)) h += '<p class="small muted" style="margin:4px 0 8px">当てはまるものを<b>すべて</b>選んでね（複数選択）。タップで選び直しもできるよ。</p>';
       q.choices.forEach(function(c, i){
-        h += '<div class="choice" data-ci="' + i + '" role="button" tabindex="0"><span class="mark">' + "アイウエオカキクケコ".charAt(i) + '</span><span class="cbody">' + choiceHTML(q, i) + '</span><button class="elim-btn" type="button" data-elim="' + i + '">消す</button></div>';
+        h += '<div class="choice" data-ci="' + i + '" role="button" tabindex="0"><span class="mark">' + "アイウエオカキクケコ".charAt(i) + '</span><span class="cbody">' + choiceHTML(q, i) + '</span></div>';
       });
     }
     h += "</div>";
     h += '<div id="explainBox"></div>';
     var sl = sourceLine(q); if (sl && opts.mode !== "practice") h += '<div class="source-note">' + esc(sl) + "</div>";
     h += '<div class="row wrap quiz-actions">';
-    if (opts.mode === "exam" || opts.mode === "placement") {
-      h += '<button class="btn grow" type="button" id="nextBtn" disabled>回答して次へ</button>';
+    /* 単一選択は選択肢タップで即回答のため確定ボタンなし。複数選択・入力式のみ確定ボタンを出す */
+    var needsConfirm = isMultiQ(q) || isInputQ(q);
+    if (instantAdvance) {
+      if (needsConfirm) h += '<button class="btn grow" type="button" id="nextBtn" disabled>回答して次へ</button>';
       h += '<button class="btn sub" type="button" id="skipBtn">スキップ</button>';
     } else {
-      h += '<button class="btn grow" type="button" id="answerBtn" disabled>回答する</button>';
+      if (needsConfirm) h += '<button class="btn grow" type="button" id="answerBtn" disabled>回答する</button>';
       h += '<button class="btn sub" type="button" id="skipBtn">スキップ</button>';
       h += '<button class="btn green grow hidden" type="button" id="nextBtn">次の問題へ</button>';
     }
@@ -1494,56 +1495,43 @@ function runQuiz(root, opts){
       var ready = isInputQ(q) ? state.textVal.trim().length > 0
         : isMultiQ(q) ? Object.keys(state.selectedSet).some(function(k){ return state.selectedSet[k]; })
         : state.selected !== null;
-      var btn = root.querySelector((opts.mode === "exam" || opts.mode === "placement") ? "#nextBtn" : "#answerBtn");
+      var btn = root.querySelector(instantAdvance ? "#nextBtn" : "#answerBtn");
       if (btn) btn.disabled = !ready;
     }
     root.querySelectorAll(".choice").forEach(function(el){
       el.addEventListener("click", function(e){
         if (state.answered) return;
-        if (e.target.dataset && e.target.dataset.elim !== undefined) return;
+        if (Date.now() < inputLockUntil) return;
         var ci = Number(el.dataset.ci);
-        if (state.eliminated[ci]) return;
         if (isMultiQ(q)) {
           state.selectedSet[ci] = !state.selectedSet[ci];
           el.classList.toggle("sel", !!state.selectedSet[ci]);
+          refreshAnswerBtn();
         } else {
+          /* 単一選択：タップした瞬間に回答として確定する */
           state.selected = ci;
           root.querySelectorAll(".choice").forEach(function(c){ c.classList.toggle("sel", Number(c.dataset.ci)===ci); });
+          submitAnswer(false);
         }
-        refreshAnswerBtn();
       });
     });
     var tai = root.querySelector("#textAnswerInput");
     if (tai) {
       tai.addEventListener("input", function(){ state.textVal = tai.value; refreshAnswerBtn(); });
-      tai.addEventListener("keydown", function(e){ if (e.key === "Enter") { var b = root.querySelector((opts.mode === "exam" || opts.mode === "placement") ? "#nextBtn" : "#answerBtn"); if (b && !b.disabled) b.click(); } });
+      tai.addEventListener("keydown", function(e){ if (e.key === "Enter") { var b = root.querySelector(instantAdvance ? "#nextBtn" : "#answerBtn"); if (b && !b.disabled) b.click(); } });
     }
-    root.querySelectorAll("[data-elim]").forEach(function(b){
-      b.addEventListener("click", function(e){
-        e.stopPropagation(); if (state.answered) return;
-        var ci = Number(b.dataset.elim);
-        state.eliminated[ci] = !state.eliminated[ci];
-        if (state.eliminated[ci] && state.selected === ci) state.selected = null;
-        if (state.eliminated[ci] && state.selectedSet[ci]) state.selectedSet[ci] = false;
-        refreshAnswerBtn();
-        var ch = root.querySelector('.choice[data-ci="' + ci + '"]');
-        ch.classList.toggle("eliminated", !!state.eliminated[ci]);
-        ch.classList.remove("sel");
-        b.classList.toggle("on", !!state.eliminated[ci]);
-        b.textContent = state.eliminated[ci] ? "戻す" : "消す";
-      });
-    });
 
     var answerBtn = $("answerBtn");
     if (answerBtn) answerBtn.addEventListener("click", function(){ submitAnswer(false); });
     var nextBtn = $("nextBtn");
     if (nextBtn) nextBtn.addEventListener("click", function(){
-      if (opts.mode === "exam" || opts.mode === "placement") { submitAnswer(false); }
-      else { idx++; if (idx >= qs.length) finish(false); else render(); }
+      if (instantAdvance) { submitAnswer(false); }
+      else { inputLockUntil = Date.now() + 400; idx++; if (idx >= qs.length) finish(false); else render(); }
     });
     var sk = $("skipBtn");
     if (sk) sk.addEventListener("click", function(){
       if (state.answered) return;
+      if (Date.now() < inputLockUntil) return;
       var sec = (Date.now() - qStartedAt) / 1000;
       results.push({ qid: qs[idx].id, category: qs[idx].category, section: qs[idx].section, chosen: -1, correct: false, sec: sec, skipped: true });
       if (opts.mode === "practice" || opts.mode === "miss") {
@@ -1568,6 +1556,7 @@ function runQuiz(root, opts){
         if (q15Int) clearInterval(q15Int);
         return;
       }
+      if (instantAdvance) inputLockUntil = Date.now() + 400;
       idx++; if (idx >= qs.length) finish(false); else render();
     });
     var qb2 = $("quitBtn");
@@ -1592,7 +1581,9 @@ function runQuiz(root, opts){
     }
     var sec = (Date.now() - qStartedAt) / 1000;
     results.push({ qid: q.id, category: q.category, section: q.section, chosen: chosen, correct: ok, sec: sec });
-    if (opts.mode === "exam" || opts.mode === "placement") {
+    if (instantAdvance) {
+      /* 次の問題が表示された直後の誤タップを防ぐため、短時間だけ入力を受け付けない */
+      inputLockUntil = Date.now() + 400;
       idx++; if (idx >= qs.length) finish(false); else render();
       return;
     }
