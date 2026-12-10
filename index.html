@@ -391,7 +391,6 @@
     <div class="modal-bg" id="nameModal">
       <div class="modal">
         <h2>あなたの名前を選んでね</h2>
-        <p class="small muted">結果はこの名前で記録されるよ。あとから右上のボタンで切り替えもできる。</p>
         <div id="namePickList"></div>
       </div>
     </div>
@@ -531,8 +530,8 @@ var LS_KEY = "spi_taisaku_v1";
 var BANK_LS_KEY = "spi_taisaku_bank_v1";
 var DEFAULT_STUDENTS = [
   { id:"s1", name:"中山政雪" },
-  { id:"s2", name:"高見澤" },
-  { id:"s3", name:"大和田" }
+  { id:"s2", name:"高見澤栄治" },
+  { id:"s3", name:"大和田優人" }
 ];
 function defaultStore(){
   return { students: JSON.parse(JSON.stringify(DEFAULT_STUDENTS)), currentStudentId: null,
@@ -619,7 +618,7 @@ function openNameModal(){
   store.students.forEach(function(s, i){
     var b = document.createElement("button");
     b.className = "name-pick"; b.type = "button";
-    b.innerHTML = esc(s.name) + "<small>学生 " + (i+1) + "</small>";
+    b.innerHTML = esc(s.name);
     b.addEventListener("click", function(){
       store.currentStudentId = s.id; save(); renderWho(); renderHome(); renderStats();
       $("nameModal").classList.remove("open"); toast(s.name + " さんで記録するよ");
