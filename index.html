@@ -225,11 +225,12 @@
       .hud .nums b{ font-size:1.05rem; }
       .hud .nums > span{ white-space:nowrap; flex:none; }
       .hud .nums > span.hud-title{ flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; }
-      .hud-bars{ display:flex; align-items:center; gap:10px; margin-top:5px; }
-      .hud-bars .time-track{ flex:1; margin-top:0; }
-      .hud-bars .q15{ flex:1.4; margin-top:0; display:flex; align-items:center; gap:7px; }
-      .hud-bars .q15 .lbl{ display:flex; gap:6px; font-size:.68rem; color:var(--muted); font-weight:700; white-space:nowrap; flex:none; }
-      .hud-bars .q15-track{ flex:1; margin-top:0; }
+      .hud-bars{ display:flex; align-items:flex-start; gap:12px; margin-top:5px; }
+      .hud-bars .bar-group{ flex:1; min-width:0; margin-top:0; }
+      .hud-bars .bar-group.q15{ flex:1.3; }
+      .hud-bars .bar-label{ display:flex; justify-content:space-between; gap:6px; font-size:.68rem; color:var(--muted); font-weight:700; white-space:nowrap; line-height:1.3; }
+      .hud-bars .time-track{ margin-top:3px; }
+      .hud-bars .q15-track{ margin-top:3px; }
       /* 問題中はタブバーを隠し、その分の縦を表示に使う */
       body.quiz-active nav.tabbar{ display:none; }
       body.quiz-active{ padding-bottom:calc(14px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
@@ -278,7 +279,7 @@
       .qmeta{ display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px; }
       .qtext{ font-size:1.05rem; font-weight:500; white-space:pre-wrap; margin:6px 0 14px; }
       u.uline{ text-decoration:underline; text-decoration-thickness:2px; text-underline-offset:3px; text-decoration-skip-ink:none; }
-      .passage{ background:var(--surface2); border-radius:12px; padding:14px; white-space:pre-wrap; font-size:.95rem; margin-bottom:14px; max-height:46vh; overflow:auto; }
+      .passage{ background:var(--surface2); border-radius:12px; padding:14px; white-space:pre-wrap; font-size:.95rem; margin-bottom:14px; }
       .choice{
         display:flex; gap:10px; align-items:flex-start; width:100%; text-align:left;
         background:var(--surface); border:2px solid var(--line); border-radius:14px;
@@ -415,10 +416,8 @@
         .hud .nums b{ font-size:.84rem; }
         .hud .nums .pace-span{ display:none; }
         .hud-bars{ margin-top:3px; gap:7px; }
-        .hud-bars .q15 .lbl{ font-size:.58rem; gap:4px; }
+        .hud-bars .bar-label{ font-size:.58rem; gap:4px; }
         .time-track{ margin-top:3px; height:5px; }
-        .q15{ margin-top:3px; }
-        .q15 .lbl{ font-size:.62rem; line-height:1.25; }
         .q15-track{ height:5px; margin-top:1px; }
         #quizRoot .card, #examRoot .card, #placementRoot .card, #reviewRoot .card, #missRoot .card{ padding:10px 10px 11px; margin-bottom:10px; }
         #quizRoot .card:has(.quiz-actions), #examRoot .card:has(.quiz-actions), #placementRoot .card:has(.quiz-actions), #reviewRoot .card:has(.quiz-actions), #missRoot .card:has(.quiz-actions){ padding-bottom:66px; }
@@ -433,7 +432,7 @@
         .qmeta .chip{ font-size:.58rem; padding:1px 6px; line-height:1.35; }
         .qtext{ font-size:.84rem; line-height:1.42; margin:2px 0 6px; }
         .kbd-note{ font-size:.68rem; line-height:1.36; padding:5px 7px; }
-        .passage{ font-size:.78rem; line-height:1.45; padding:7px 8px; margin-bottom:6px; max-height:28vh; border-radius:10px; }
+        .passage{ font-size:.78rem; line-height:1.45; padding:7px 8px; margin-bottom:6px; border-radius:10px; }
         .choice{ font-size:.82rem; line-height:1.36; padding:6px 9px; margin-bottom:4px; min-height:2.45rem; gap:6px; border-radius:10px; border-width:1.5px; }
         .explain{ padding:8px 9px; margin-top:7px; font-size:.82rem; line-height:1.46; border-radius:10px; }
         .explain .verdict{ font-size:.95rem; }
@@ -449,7 +448,7 @@
       @media (max-width: 380px){
         .qtext{ font-size:.82rem; line-height:1.40; }
         .choice{ font-size:.80rem; padding:5px 8px; min-height:2.35rem; margin-bottom:3px; }
-        .passage{ font-size:.76rem; max-height:26vh; padding:6px 7px; }
+        .passage{ font-size:.76rem; padding:6px 7px; }
         .explain{ font-size:.80rem; padding:7px 8px; }
         .hud .nums{ font-size:.64rem; }
         .quiz-actions{ gap:5px; }
@@ -1604,7 +1603,6 @@ function explanationHTML(q, ok){
   if (q.explanation) h += '<div style="margin-top:6px;white-space:pre-wrap">' + esc(q.explanation) + "</div>";
   var fid = q.formulaId || FORMULA_BY_CAT[q.category];
   if (fid) h += '<div style="margin-top:10px"><button class="btn ghost sm" type="button" data-formula="' + fid + '">公式集で確認する</button></div>';
-  var sl = sourceLine(q); if (sl) h += '<div class="source-note">' + esc(sl) + "</div>";
   return h + "</div>";
 }
 function bindFormulaButtons(root){
@@ -1616,7 +1614,7 @@ function runQuiz(root, opts){
   var startedAt = Date.now(), qStartedAt = Date.now();
   var remain = opts.timeLimitSec || null;
   var timerInt = null, q15Int = null;
-  var state = { selected: null, selectedSet: {}, textVal: "", answered: false, passageShown: false };
+  var state = { selected: null, selectedSet: {}, textVal: "", answered: false };
   /* 試験・実力テスト・復習は、タップで記録して次の問題へ進むモード */
   var instantAdvance = (opts.mode === "exam" || opts.mode === "placement" || opts.mode === "review");
   /* 回答確定直後の二重タップで次の問題を誤って回答しないための入力ロック期限 */
@@ -1625,44 +1623,12 @@ function runQuiz(root, opts){
   var combo = 0, maxCombo = 0, sessionXP = 0;
   var isExamLike = (opts.mode === "exam" || opts.mode === "placement");
   var isCelebrationMode = (opts.mode === "practice" || opts.mode === "miss" || opts.mode === "review");
-  /* セッション内で既出の共通指示文（冒頭の前置き）を記録し、2回目以降は小さく1行表示する */
-  var seenInstrHeads = {};
-  function instrHeadOf(q){
-    var raw = String(q.question || "");
-    var nl = raw.indexOf("\n");
-    var head = null;
-    if (nl >= 10) head = raw.slice(0, nl);
-    else { var m = raw.match(/^[^。\n]{9,}。/); if (m && m[0].length < raw.length) head = m[0]; }
-    if (!head || head.length < 10 || head.length >= raw.length) return null;
-    return head;
-  }
+  /* 問題文は全モードで折りたたまず、常に全文表示する */
   function questionBodyHTML(q){
-    var head = instrHeadOf(q);
-    var collapsed = !!(head && seenInstrHeads[head]);
-    if (head) seenInstrHeads[head] = true;
-    if (!collapsed) return questionHTML(q);
-    var raw = String(q.question || "");
-    var spans = (UNDERLINE[q.id] || {}).question;
-    var restFrom = head.length + (raw.charAt(head.length) === "\n" ? 1 : 0);
-    return '<span class="q-instr-small" id="instrToggle" role="button" tabindex="0" title="タップで開く">' + richHTMLSlice(raw, spans, 0, head.length) + "</span>" + richHTMLSlice(raw, spans, restFrom, raw.length);
+    return questionHTML(q);
   }
-  /* 解説表示中は問題文を折りたたみ、「問題文を表示」で開けるようにする（本文表示中の長文も閉じる） */
-  function foldQuestionText(){
-    var qt = root.querySelector(".qtext");
-    if (!qt || root.querySelector("#showQtextBtn")) return;
-    var pbox = root.querySelector("#passageBox"), pbtn = root.querySelector("#showPassageBtn");
-    if (pbox && pbox.style.display !== "none") { pbox.style.display = "none"; if (pbtn) pbtn.textContent = "本文を表示する"; }
-    qt.style.display = "none";
-    var tg = document.createElement("button");
-    tg.className = "btn sub sm block"; tg.type = "button"; tg.id = "showQtextBtn"; tg.textContent = "問題文を表示";
-    tg.style.margin = "2px 0 6px";
-    tg.addEventListener("click", function(){
-      var show = qt.style.display === "none";
-      qt.style.display = show ? "" : "none";
-      tg.textContent = show ? "問題文を隠す" : "問題文を表示";
-    });
-    qt.parentNode.insertBefore(tg, qt);
-  }
+  /* 解説表示中も問題文・本文は折りたたまない（常に全文表示） */
+  function foldQuestionText(){}
 
   function stopTimers(){ if (timerInt) clearInterval(timerInt); if (q15Int) clearInterval(q15Int); timerInt = q15Int = null; }
   function elapsedTotal(){ return (Date.now() - startedAt) / 1000; }
@@ -1682,8 +1648,8 @@ function runQuiz(root, opts){
     }
     h += "</div>";
     var bars = "";
-    if (remain !== null) { var pct = Math.max(0, 100 - elapsedTotal()/remain*100); bars += '<div class="time-track"><div class="time-fill' + (pct<20?" low":"") + '" style="width:' + pct + '%"></div></div>'; }
-    if (!opts.hideQ15) { var tgtSec = targetSecForQuestion(qs[idx]); bars += '<div class="q15"><div class="lbl"><span>1問の目安 ' + tgtSec + '秒</span><span class="q15sec">0.0秒</span></div><div class="q15-track"><div class="q15-fill"></div></div></div>'; }
+    if (!opts.hideQ15) { var tgtSec = targetSecForQuestion(qs[idx]); bars += '<div class="bar-group q15"><div class="bar-label"><span>目安：1問 ' + tgtSec + '秒</span><span class="q15sec">0.0秒</span></div><div class="q15-track"><div class="q15-fill"></div></div></div>'; }
+    if (remain !== null) { var epct = Math.min(100, Math.max(0, elapsedTotal()/remain*100)); var left0 = Math.max(0, remain - elapsedTotal()); bars += '<div class="bar-group time-group"><div class="bar-label"><span>全体の経過</span><span class="time-remain">残り ' + fmtTime(left0) + '</span></div><div class="time-track"><div class="time-fill' + (epct>=80?" low":"") + '" style="width:' + epct + '%"></div></div></div>'; }
     if (bars) h += '<div class="hud-bars">' + bars + "</div>";
     return h + "</div>";
   }
@@ -1691,7 +1657,7 @@ function runQuiz(root, opts){
   function render(){
     stopTimers();
     var q = qs[idx];
-    state = { selected: null, selectedSet: {}, textVal: "", answered: false, passageShown: !!q.passage && !!q.question && q.question.indexOf("述べられている") >= 0 };
+    state = { selected: null, selectedSet: {}, textVal: "", answered: false };
     qStartedAt = Date.now();
     var isReading = !!q.passage;
     var h = hudHTML();
@@ -1706,8 +1672,7 @@ function runQuiz(root, opts){
     if (isReading) {
       h += '<div class="kbd-note"><b>長文読解の進め方（教材より）：</b>まず設問を先に読んでから本文を読む。極端な表現・本文にない内容は誤答になりやすい。</div>';
       h += '<div class="qtext" style="margin-top:12px">' + questionBodyHTML(q) + "</div>";
-      h += '<button class="btn sub block" type="button" id="showPassageBtn">' + (state.passageShown ? "本文を隠す" : "本文を表示する") + "</button>";
-      h += '<div class="passage" id="passageBox" style="display:' + (state.passageShown ? "block" : "none") + ';margin-top:12px">' + passageHTML(q) + "</div>";
+      h += '<div class="passage" id="passageBox" style="margin-top:12px">' + passageHTML(q) + "</div>";
     } else {
       h += '<div class="qtext">' + questionBodyHTML(q) + "</div>";
     }
@@ -1723,7 +1688,6 @@ function runQuiz(root, opts){
     }
     h += "</div>";
     h += '<div id="explainBox"></div>';
-    var sl = sourceLine(q); if (sl && opts.mode !== "practice") h += '<div class="source-note">' + esc(sl) + "</div>";
     h += '<div class="row wrap quiz-actions">';
     /* 単一選択は選択肢タップで即回答のため確定ボタンなし。複数選択・入力式のみ確定ボタンを出す */
     var needsConfirm = isMultiQ(q) || isInputQ(q);
@@ -1755,19 +1719,12 @@ function runQuiz(root, opts){
           var left = Math.max(0, remain - elapsedTotal());
           var spans = nums.querySelectorAll("span");
           for (var i=0;i<spans.length;i++){ if (spans[i].textContent.indexOf("残り")===0) spans[i].innerHTML = "残り <b>" + fmtTime(left) + "</b>"; }
-          var tf = root.querySelector(".time-fill"); if (tf) tf.style.width = Math.max(0, 100 - elapsedTotal()/remain*100) + "%";
+          var tf = root.querySelector(".time-fill"); if (tf) { var ep2 = Math.min(100, Math.max(0, elapsedTotal()/remain*100)); tf.style.width = ep2 + "%"; tf.classList.toggle("low", ep2 >= 80); }
+          var tr = root.querySelector(".time-remain"); if (tr) tr.textContent = "残り " + fmtTime(left);
           if (left <= 0) { finish(true); }
         }
       }
     }, 100);
-
-    var itg = $("instrToggle");
-    if (itg) itg.addEventListener("click", function(){ itg.classList.toggle("open"); });
-    var pb = $("showPassageBtn");
-    if (pb) pb.addEventListener("click", function(){
-      var box = $("passageBox"); var show = box.style.display === "none";
-      box.style.display = show ? "block" : "none"; pb.textContent = show ? "本文を隠す" : "本文を表示する";
-    });
 
     function refreshAnswerBtn(){
       var ready = isInputQ(q) ? state.textVal.trim().length > 0
