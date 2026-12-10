@@ -99,6 +99,18 @@
       }
       .axis-banner .k{ font-size:.75rem; font-weight:700; letter-spacing:.14em; opacity:.85; }
       .axis-banner p{ margin:6px 0 0; font-size:1.02rem; font-weight:700; line-height:1.7; }
+      .axis-banner .point{ opacity:0; animation:pointIn .55s ease-out forwards; }
+      .axis-banner .point.d1{ animation-delay:.1s; }
+      .axis-banner .point.d2{ animation-delay:.5s; }
+      .axis-banner .point.d3{ animation-delay:.9s; }
+      .axis-banner .point.d4{ animation-delay:1.3s; }
+      @keyframes pointIn{ from{ opacity:0; transform:translateY(10px); } to{ opacity:1; transform:translateY(0); } }
+      @media (prefers-reduced-motion: reduce){ .axis-banner .point{ animation:none; opacity:1; } }
+      .point-list{ list-style:none; margin:16px 0 0; padding:14px 0 0; border-top:1px solid rgba(255,255,255,.35); }
+      .point-list li{ position:relative; padding-left:1.1em; margin-bottom:14px; font-size:.98rem; font-weight:700; line-height:1.75; }
+      .point-list li:last-child{ margin-bottom:2px; }
+      .point-list li::before{ content:"・"; position:absolute; left:0; top:0; }
+      .point-list .pl{ display:block; }
 
       .count-card{ display:block; width:100%; text-align:left; background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:16px 18px; box-shadow:var(--shadow); margin-bottom:14px; color:var(--ink); }
       .count-main{ display:block; font-size:1.12rem; font-weight:900; }
@@ -248,7 +260,12 @@
       <section class="view" id="view-home">
         <div class="axis-banner">
           <div class="k">SPIのポイント</div>
-          <p>SPIで高得点を取るポイントは、制限時間内になるべく多くの問題を解くことです。そのため、練習段階から本番の時間配分を意識して問題を解きましょう。</p>
+          <p class="point d1">SPIで高得点を取るポイントは、制限時間内になるべく多くの問題を解くことです。そのため、練習段階から本番の時間配分を意識して問題を解きましょう。</p>
+          <ul class="point-list">
+            <li class="point d2"><span class="pl">SPIで高得点を取るためには、苦手分野の克服が必須です。</span><span class="pl">苦手な問題は重点的に復習しましょう。</span></li>
+            <li class="point d3"><span class="pl">練習段階から本番の時間配分を意識して問題を解くことも、</span><span class="pl">有効な対策です。</span></li>
+            <li class="point d4"><span class="pl">能力検査では、出題されるレベルの語句や数学の公式などを覚えておくことが重要です。</span><span class="pl">公式を覚えておくと一瞬で解ける問題も多くあります。</span></li>
+          </ul>
         </div>
 
         <div class="card">
