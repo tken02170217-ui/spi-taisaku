@@ -296,7 +296,6 @@
       .explain h3{ margin:0 0 6px; font-size:1rem; }
       .explain .pat{ font-weight:900; color:var(--blue-deep); }
       .explain ol{ margin:6px 0 6px 1.2em; padding:0; }
-      .source-note{ font-size:.72rem; color:var(--muted); margin-top:10px; border-top:1px dashed var(--line); padding-top:8px; }
       .verdict{ font-size:1.25rem; font-weight:900; }
       .verdict.ok{ color:var(--green); } .verdict.ng{ color:var(--red); }
 
@@ -443,7 +442,6 @@
         /* 操作ボタン行は下部固定：カードの左右・下パディングに合わせて全面幅に広げ、タブバーの上に留める */
         .quiz-actions{ margin:7px -10px -11px; padding:6px 10px 7px; gap:6px; bottom:calc(3.6rem + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
         .quiz-actions .btn{ min-height:2.45rem; }
-        .source-note{ margin-top:6px; padding-top:4px; font-size:.62rem; line-height:1.35; }
       }
       @media (max-width: 380px){
         .qtext{ font-size:.82rem; line-height:1.40; }
@@ -572,7 +570,7 @@
         <h1 class="page-title display">公式集</h1>
         <p class="lead">能力検査では、出題されるレベルの語句や数学の公式などを覚えておくことが重要です。公式を覚えておくと一瞬で解ける問題も多くあります。</p>
         <div id="formulaList"></div>
-        <p class="tiny muted">出典：公式表（画像）＋SPI頻出分野の補足。各例の数値は検算済み。</p>
+        <p class="tiny muted">各例の数値は検算済み。</p>
       </section>
 
       <section class="view" id="view-stats">
@@ -908,7 +906,28 @@ function richHTML(raw, spans){
   });
   return h + esc(s.slice(pos));
 }
-function questionHTML(q){ var a = UNDERLINE[q.id]; return richHTML(q.question, a && a.question); }
+/* 表示時のみ、本文・問題文の末尾にある出典表記を取り除く（問題バンクのデータ自体は変更しない）。
+   対象は末尾の括弧書きのうち『書名』を含むもの（例：（『学問の冒険』河合雅雄・岩波書店）、
+   （山本博文『参勤交代』講談社））と「〜を元に作成」形式のものだけ。
+   本文中の通常の括弧書きや、末尾でも出典でない括弧書きはそのまま残す。 */
+function stripTrailingSource(raw){
+  var s = String(raw == null ? "" : raw);
+  var t = s.replace(/[\s　]+$/, "");
+  if (!/[）\)]$/.test(t)) return s;
+  var closeCh = t.charAt(t.length - 1);
+  var openCh = closeCh === "）" ? "（" : "(";
+  var depth = 0, start = -1;
+  for (var i = t.length - 1; i >= 0; i--) {
+    var c = t.charAt(i);
+    if (c === closeCh) depth++;
+    else if (c === openCh) { depth--; if (depth === 0) { start = i; break; } }
+  }
+  if (start < 0) return s;
+  var seg = t.slice(start);
+  if (seg.indexOf("『") < 0 && !/を(元|もと)に作成/.test(seg)) return s;
+  return t.slice(0, start).replace(/[\s　]+$/, "");
+}
+function questionHTML(q){ var a = UNDERLINE[q.id]; return richHTML(stripTrailingSource(q.question), a && a.question); }
 /* richHTML の範囲指定版：下線範囲を保ったまま文字列の一部だけをHTML化する（共通指示文の分割表示用） */
 function richHTMLSlice(raw, spans, from, to){
   var s = String(raw == null ? "" : raw);
@@ -934,7 +953,7 @@ function richHTMLSlice(raw, spans, from, to){
   if (pos < to) h += esc(s.slice(pos, to));
   return h;
 }
-function passageHTML(q){ var a = UNDERLINE[q.id]; return richHTML(q.passage, a && a.passage); }
+function passageHTML(q){ var a = UNDERLINE[q.id]; return richHTML(stripTrailingSource(q.passage), a && a.passage); }
 function choiceHTML(q, i){ var a = UNDERLINE[q.id]; return richHTML(q.choices[i], a && a.choices && a.choices[String(i)]); }
 function shuffle(a){ var x = a.slice(); for (var i=x.length-1;i>0;i--){ var j = Math.floor(Math.random()*(i+1)); var t=x[i]; x[i]=x[j]; x[j]=t; } return x; }
 function fmtTime(sec){ sec = Math.max(0, Math.round(sec)); return Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0"); }
@@ -1559,16 +1578,6 @@ function gotoFormula(fid){
 /* ================= 問題表示（共通エンジン） =================
    mode: "practice"（即時解説） | "exam"（最後に採点） | "review"（即時解説＋卒業カウント）
    opts: { questions, timeLimitSec|null, onFinish(summary), title, sectionLabel }   */
-function sourceLine(q){
-  if (q.source && q.source.file) {
-    var s = "出典：" + q.source.file;
-    if (q.source.pdfPage) s += " PDF p." + q.source.pdfPage;
-    else if (q.source.page) s += " p." + q.source.page;
-    if (q.source.bookPages) s += "（本 p." + q.source.bookPages + "）";
-    return s;
-  }
-  return "";
-}
 function isMultiQ(q){ return Array.isArray(q.answerIndexes) && q.answerIndexes.length > 0; }
 function isInputQ(q){ return q.answerText !== undefined && q.answerText !== null && !(Array.isArray(q.choices) && q.choices.length > 1); }
 function normText(s){ return String(s == null ? "" : s).replace(/[\s　]/g, "").replace(/[０-９]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); }); }
