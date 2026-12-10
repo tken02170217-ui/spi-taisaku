@@ -56,7 +56,8 @@
       .brand{ font-family:"Zen Maru Gothic",sans-serif; font-weight:900; font-size:1.15rem; letter-spacing:.02em; }
       button.brand{ background:none; border:none; padding:0; color:var(--ink); text-align:left; }
       .brand small{ display:block; font-family:"Noto Sans JP",sans-serif; font-weight:500; font-size:.68rem; color:var(--muted); letter-spacing:.04em; }
-      .brand-days{ font-size:.78rem; font-weight:700; color:var(--blue); white-space:nowrap; background:none; border:none; padding:4px 2px; cursor:pointer; }
+      .brand-days{ font-size:.78rem; font-weight:700; color:var(--blue); white-space:nowrap; background:none; border:none; padding:4px 2px; cursor:pointer; display:inline-flex; align-items:baseline; gap:1px; }
+      .brand-days .days-num{ font-size:1.6em; font-weight:900; color:var(--red); line-height:1; padding:0 1px; }
       .topbar .spacer{ flex:1; }
       .sync-dot{ display:inline-flex; align-items:center; gap:6px; font-size:.72rem; color:var(--muted); }
       .sync-dot i{ width:9px; height:9px; border-radius:50%; background:var(--amber); display:inline-block; flex:none; }
@@ -841,7 +842,7 @@ function renderCountdown(){
   var today = jstTodayStr();
   var target = myExamDate();
   var d = dayDiffStr(today, target);
-  if (d > 0) { bd.textContent = "受験日まであと" + d + "日"; bd.style.display = ""; }
+  if (d > 0) { bd.innerHTML = '受験日まであと<span class="days-num">' + d + '</span>日'; bd.style.display = ""; }
   else if (d === 0) { bd.textContent = "今日が受験日です"; bd.style.display = ""; }
   else { bd.textContent = ""; bd.style.display = "none"; }
 }
@@ -1446,7 +1447,7 @@ function renderQuotaCard(){
       h += '<p class="small muted" style="margin:4px 0 0">今日解いた復習問題：' + todayReviewDone() + '問</p>';
     } else {
       var mins = Math.max(1, Math.round(remainToday * info.avgSec / 60));
-      h += '<p style="margin:0;font-size:1.05rem">新規<b style="font-size:1.6rem">' + info.quota + '</b>問（あと<b>' + remainToday + '</b>問・約' + mins + '分）</p>';
+      h += '<p style="margin:0;font-size:1.05rem">新規<b style="font-size:1.6rem;margin:0 .35em">' + info.quota + '</b>問（あと<b>' + remainToday + '</b>問・約' + mins + '分）</p>';
       h += '<p class="small muted" style="margin:4px 0 0">今日解いた新規問題：' + info.todayDone + '問</p>';
       h += '<p class="small muted" style="margin:4px 0 0">今日解いた復習問題：' + todayReviewDone() + '問</p>';
     }
