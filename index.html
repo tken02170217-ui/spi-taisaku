@@ -103,7 +103,7 @@
       .point-rot{ display:grid; margin-top:8px; }
       .point-slide{ grid-area:1/1; margin:0; font-size:1.02rem; font-weight:700; line-height:1.75; opacity:0; visibility:hidden; transition:opacity .6s ease, visibility 0s linear .6s; }
       .point-slide.on{ opacity:1; visibility:visible; transition:opacity .6s ease; }
-      .point-slide .pl{ display:block; }
+      .point-slide .pl{ display:inline; }
       .point-dots{ display:flex; gap:4px; justify-content:center; margin-top:12px; }
       .point-dots button{ width:28px; height:28px; min-height:28px; border:none; border-radius:50%; background:transparent; padding:0; position:relative; }
       .point-dots button::after{ content:""; position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:9px; height:9px; border-radius:50%; background:rgba(255,255,255,.45); transition:background .3s, transform .3s; }
@@ -262,18 +262,6 @@
           <span class="count-hint">タップで受験日を変更</span>
         </button>
 
-        <div class="card">
-          <h2>このアプリの使い方</h2>
-          <ol style="margin:6px 0 0 1.2em; padding:0" class="small">
-            <li>右上のボタンから自分の名前を選ぶ（初回だけ）</li>
-            <li>まず実力テストで自分の実力を測ろう。言語・非言語20分ずつ、制限時間は２０分。1問ごとの時間制限はありません。</li>
-            <li>今日のミッションは受験日から逆算した1日の目安です。ミッションを終えたらその日は完了</li>
-            <li>演習で分野ごとに解き方を覚える</li>
-            <li>間違えた問題は復習タブで間隔をあけて解き直す（忘却曲線に沿って復習できます）</li>
-            <li>本番タブでフル模試・30分チャレンジに挑戦。解いた結果は成績タブでふり返れる</li>
-          </ol>
-        </div>
-
         <div id="placementCard"></div>
 
         <div class="axis-banner" id="pointBanner" role="button" tabindex="0" aria-label="SPIのポイント（タップで次のポイントへ）">
@@ -326,6 +314,18 @@
         <div class="card">
           <h2>参考リンク集</h2>
           <div id="refLinks"></div>
+        </div>
+
+        <div class="card">
+          <h2>このアプリの使い方</h2>
+          <ol style="margin:6px 0 0 1.2em; padding:0" class="small">
+            <li>右上のボタンから自分の名前を選ぶ（初回だけ）</li>
+            <li>まず実力テストで自分の実力を測ろう。言語・非言語20分ずつ、制限時間は２０分。1問ごとの時間制限はありません。</li>
+            <li>今日のミッションは受験日から逆算した1日の目安です。ミッションを終えたらその日は完了</li>
+            <li>演習で分野ごとに解き方を覚える</li>
+            <li>間違えた問題は復習タブで間隔をあけて解き直す（忘却曲線に沿って復習できます）</li>
+            <li>本番タブでフル模試・30分チャレンジに挑戦。解いた結果は成績タブでふり返れる</li>
+          </ol>
         </div>
 
         <div class="card">
