@@ -126,6 +126,7 @@
       .count-hint{ display:block; color:var(--blue); font-size:.72rem; font-weight:700; margin-top:6px; }
 
       .stat-row{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:14px; }
+      .stat-row.two{ grid-template-columns:repeat(2,1fr); }
       .stat-box{ background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:12px 8px; text-align:center; }
       .stat-box b{ display:block; font-size:1.5rem; font-weight:900; line-height:1.2; }
       .stat-box span{ font-size:.72rem; color:var(--muted); }
@@ -291,15 +292,14 @@
         <div id="placementRoot"></div>
         <div id="quotaCard"></div>
 
-        <div class="stat-row">
-          <div class="stat-box"><b id="stTodayReview">0</b><span>今日の復習</span></div>
-          <div class="stat-box"><b id="stTotalAns">0</b><span>これまでの解答数</span></div>
-          <div class="stat-box"><b id="stDays">0</b><span>学習した日数</span></div>
-        </div>
-
         <div class="card rec-card">
           <h2>今日のおすすめ</h2>
           <div id="todayRec"></div>
+        </div>
+
+        <div class="card rec-card">
+          <h2>今日の復習</h2>
+          <div id="todayReviewCard"></div>
         </div>
 
         <div class="card">
@@ -804,6 +804,30 @@ function reviewDueCount(){
   var t = todayStr();
   return Object.keys(store.review).filter(function(k){ var r = store.review[k]; return !r.graduated && (!r.due || r.due <= t); }).length;
 }
+function reviewDueIds(){
+  var today = todayStr();
+  var due = Object.keys(store.review).filter(function(k){ var r = store.review[k]; return !r.graduated && (!r.due || r.due <= today); });
+  due.sort(function(a,b){ var x = store.review[a].due || "", y = store.review[b].due || ""; return x < y ? -1 : (x > y ? 1 : 0); });
+  return due;
+}
+function renderTodayReviewCard(){
+  var el = $("todayReviewCard"); if (!el) return;
+  var due = reviewDueIds();
+  if (!due.length) {
+    el.innerHTML = '<p class="small muted" style="margin:0">今日の復習はありません</p>';
+    return;
+  }
+  var firstQ = qById(due[0]);
+  var cat = firstQ ? String(firstQ.category || "") : "";
+  el.innerHTML = '<div class="rec-row" style="padding:0"><div class="rec-title">' + esc(cat) + '</div>' +
+    '<button class="btn sub sm" type="button" id="homeReviewStartBtn">復習開始</button></div>';
+  $("homeReviewStartBtn").addEventListener("click", function(){
+    var ids = reviewDueIds();
+    if (!ids.length) { renderTodayReviewCard(); return; }
+    goTab("review");
+    startReview(ids, ids[0]);
+  });
+}
 function updateReviewBadge(){
   var n = reviewDueCount(), b = $("reviewBadge");
   b.textContent = n; b.classList.toggle("hidden", n===0);
@@ -920,10 +944,9 @@ function weakestCategory(){
 function renderHome(){
   renderWho();
   renderCountdown();
-  $("stTodayReview").textContent = reviewDueCount();
   var total = 0; myAttempts().forEach(function(a){ total += a.totalAnswered || 0; });
-  $("stTotalAns").textContent = total;
-  $("stDays").textContent = Object.keys(store.studyDays).length;
+  var stTotalEl = $("stTotalAns"); if (stTotalEl) stTotalEl.textContent = total;
+  var stDaysEl = $("stDays"); if (stDaysEl) stDaysEl.textContent = Object.keys(store.studyDays).length;
   var rec = [];
   var rv = reviewDueCount();
   if (rv > 0) rec.push({ t:"今日の復習を片づけよう", d:"今日が期限の復習が " + rv + " 問あるよ。正解すると次の間隔が伸びていくよ。", tab:"review", btn:"復習タブへ" });
@@ -948,6 +971,7 @@ function renderHome(){
   });
   renderPlacementCard();
   renderQuotaCard();
+  renderTodayReviewCard();
   renderSync();
 }
 $("brandDays").addEventListener("click", function(){
@@ -1442,14 +1466,26 @@ function renderQuotaCard(){
     h += '<div class="notice ok" style="margin:0"><b>目標の全問題を解き終えました！</b></div>' + bar;
   } else {
     var remainToday = Math.max(0, info.quota - info.todayDone);
+    var reviewRemain = reviewDueCount();
+    var reviewDoneSeen = {};
+    myAttempts().forEach(function(a){
+      if (a.mode !== "復習") return;
+      if (!a.date || jstDateOf(a.date) !== jstTodayStr()) return;
+      (a.details || []).forEach(function(d){ if (d && d.qid) reviewDoneSeen[d.qid] = true; });
+      if (!(a.details && a.details.length) && a.totalAnswered) reviewDoneSeen["__cnt_" + a.id] = true;
+    });
+    var reviewDoneToday = Object.keys(reviewDoneSeen).length;
+    if (!reviewDoneToday) reviewDoneToday = todayReviewDone();
+    var reviewTotal = reviewRemain + reviewDoneToday;
+    var reviewMins = reviewRemain ? Math.max(1, Math.round(reviewRemain * info.avgSec / 60)) : 0;
+    var reviewLine = '<p style="margin:0;font-size:1.05rem">復習<b style="font-size:1.6rem;margin:0 .35em">' + reviewTotal + '</b>問（あと<b>' + reviewRemain + '</b>問・約' + reviewMins + '分）</p>';
     if (remainToday <= 0) {
       h += '<div class="notice ok" style="margin:0 0 4px"><b>今日のミッション達成！</b>新規 ' + info.todayDone + '問を解きました。おつかれさま。</div>';
-      h += '<p class="small muted" style="margin:4px 0 0">今日解いた復習問題：' + todayReviewDone() + '問</p>';
+      h += reviewLine;
     } else {
       var mins = Math.max(1, Math.round(remainToday * info.avgSec / 60));
       h += '<p style="margin:0;font-size:1.05rem">新規<b style="font-size:1.6rem;margin:0 .35em">' + info.quota + '</b>問（あと<b>' + remainToday + '</b>問・約' + mins + '分）</p>';
-      h += '<p class="small muted" style="margin:4px 0 0">今日解いた新規問題：' + info.todayDone + '問</p>';
-      h += '<p class="small muted" style="margin:4px 0 0">今日解いた復習問題：' + todayReviewDone() + '問</p>';
+      h += reviewLine;
     }
     h += bar;
   }
@@ -1841,9 +1877,14 @@ b.addEventListener("click", function(){ startReview(byCat[b.dataset.rcat]);});
 var dueBtn = $("reviewDueBtn");
 if (dueBtn) dueBtn.addEventListener("click", function(){ startReview(due); });
 }
-function startReview(ids){
+function startReview(ids, firstId){
 if (!requireName()) return;
 var qs = shuffle(ids.map(qById).filter(Boolean));
+if (firstId) {
+  var fi = -1;
+  for (var i = 0; i < qs.length; i++) { if (qs[i].id === firstId) { fi = i; break; } }
+  if (fi > 0) { var fq = qs.splice(fi, 1)[0]; qs.unshift(fq); }
+}
 if (!qs.length) { toast("解き直せる問題がありません（バンク未統合の可能性）"); return;}
 $("reviewMenu").classList.add("hidden");
 runQuiz($("reviewRoot"), { title: "復習", mode: "review", questions: qs, timeLimitSec: null,
