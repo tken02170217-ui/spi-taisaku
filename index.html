@@ -946,28 +946,111 @@ function weakestCategory(){
   Object.keys(per).forEach(function(k){ if (per[k].t >= 3) { var r = per[k].c/per[k].t; if (r < worstRate) { worstRate = r; worst = k; } } });
   return worst;
 }
+/* 演習タブの分野リストと同じ並び順（言語→非言語、バンク掲載順）で分野を返す */
+function orderedPracticeCats(){
+  var order = [], seen = {};
+  function push(cat, section){ if (cat && !seen[cat]) { seen[cat] = true; order.push({ cat: cat, section: section }); } }
+  if (bank.questions.length) {
+    ["言語", "非言語"].forEach(function(sec){
+      bank.questions.forEach(function(q){ if (q.section === sec && !q.mock) push(q.category, sec); });
+    });
+  } else {
+    LANG_CATS.forEach(function(c){ push(c, "言語"); });
+    NONLANG_CATS.forEach(function(c){ push(c, "非言語"); });
+  }
+  return order;
+}
+function answeredQidSet(){
+  var set = {};
+  myAttempts().forEach(function(a){ (a.details || []).forEach(function(d){ if (!d.skipped && d.qid) set[d.qid] = true; }); });
+  return set;
+}
+/* 未解答の問題が残っている最初の分野（演習タブの並び順）。全分野1周済みなら null */
+function nextStudyCategory(){
+  if (!bank.questions.length) return null;
+  var answered = answeredQidSet();
+  var order = orderedPracticeCats();
+  for (var i = 0; i < order.length; i++) {
+    var cat = order[i].cat;
+    var hasUnanswered = bank.questions.some(function(q){ return q.category === cat && !q.mock && !answered[q.id]; });
+    if (hasUnanswered) return order[i];
+  }
+  return null;
+}
+/* 正答率60%未満の苦手分野のうち、いちばん正答率が低いもの。なければ null */
+function weakCategoryUnder60(){
+  var per = {};
+  myAttempts().forEach(function(a){ (a.details || []).forEach(function(d){
+    if (d.skipped) return;
+    if (!per[d.category]) per[d.category] = { c: 0, t: 0 };
+    per[d.category].t += 1; if (d.correct) per[d.category].c += 1;
+  });});
+  var order = orderedPracticeCats();
+  var orderIdx = {};
+  order.forEach(function(o, i){ orderIdx[o.cat] = i; });
+  var worst = null, worstRate = 0.6, worstIdx = Infinity;
+  Object.keys(per).forEach(function(k){
+    if (!per[k].t) return;
+    var r = per[k].c / per[k].t;
+    if (r >= 0.6) return;
+    var idx = (k in orderIdx) ? orderIdx[k] : 999;
+    if (r < worstRate - 1e-9 || (Math.abs(r - worstRate) < 1e-9 && idx < worstIdx)) { worstRate = r; worst = k; worstIdx = idx; }
+  });
+  if (worst) return worst;
+  var pl = latestPlacementFrom(myAttempts());
+  if (pl && pl.weakCats && pl.weakCats.length) {
+    for (var i = 0; i < order.length; i++) if (pl.weakCats.indexOf(order[i].cat) >= 0) return order[i].cat;
+    return pl.weakCats[0];
+  }
+  return null;
+}
+function missionAchievedToday(info){
+  if (!info) return false;
+  if (info.remaining <= 0) return true;
+  if (info.days <= 0) return true;
+  if (typeof info.quota !== "number") return false;
+  return (info.quota - info.todayDone) <= 0;
+}
 function renderHome(){
   renderWho();
   renderCountdown();
   var total = 0; myAttempts().forEach(function(a){ total += a.totalAnswered || 0; });
   var stTotalEl = $("stTotalAns"); if (stTotalEl) stTotalEl.textContent = total;
   var stDaysEl = $("stDays"); if (stDaysEl) stDaysEl.textContent = Object.keys(store.studyDays).length;
-  var rec = [];
-  var rv = reviewDueCount();
-  if (rv > 0) rec.push({ t:"今日の復習を片づけよう", d:"今日が期限の復習が " + rv + " 問あるよ。正解すると次の間隔が伸びていくよ。", tab:"review", btn:"復習タブへ" });
-  var weak = weakestCategory();
-  if (weak && bankCount(null, weak) > 0) rec.push({ t:"苦手分野を攻める：" + weak, d:"いちばん正答率が低い分野だよ。解法パターンを解説で確認しながら解こう。", act:"cat:"+weak, btn:"この分野を演習" });
-  if (!rec.length) rec.push({ t:"まずは演習から", d:"分野別演習で解法パターンを覚えよう。", tab:"practice", btn:"演習タブへ" });
-  $("todayRec").innerHTML = rec.map(function(r, i){
-    return '<div class="rec-row" style="' + (i<rec.length-1 ? "border-bottom:1px solid var(--line);" : "") + '">' +
-      '<div class="rec-title">' + esc(r.t) + '</div>' +
-      '<button class="btn sub sm" type="button" data-rec="' + i + '">' + esc(r.btn) + '</button></div>';
-  }).join("");
+  var rec = null;
+  var attsForRec = myAttempts();
+  var plForRec = currentStudent() ? latestPlacementFrom(attsForRec) : null;
+  if (!plForRec) {
+    rec = { t: "実力テストで実力を測ろう", btn: "開始する", act: "placement" };
+  } else {
+    var infoForRec = quotaInfoFor(attsForRec, myExamDate());
+    var achievedForRec = missionAchievedToday(infoForRec);
+    if (!achievedForRec) {
+      var nxtForRec = nextStudyCategory();
+      if (nxtForRec) {
+        rec = { t: "次は" + nxtForRec.cat + "（" + nxtForRec.section + "）", btn: "演習を始める", act: "cat:" + nxtForRec.cat };
+      } else if (bank.questions.length) {
+        rec = { t: "フル模試に挑戦", btn: "本番タブへ", tab: "exam" };
+      }
+    }
+    if (!rec && achievedForRec) {
+      var weakForRec = weakCategoryUnder60();
+      if (weakForRec && bankCount(null, weakForRec) > 0) {
+        rec = { t: "苦手分野：" + weakForRec, btn: "演習を始める", act: "cat:" + weakForRec };
+      } else if (bank.questions.length) {
+        rec = { t: "フル模試に挑戦", btn: "本番タブへ", tab: "exam" };
+      }
+    }
+    if (!rec) rec = { t: "まずは演習から", btn: "演習タブへ", tab: "practice" };
+  }
+  $("todayRec").innerHTML = '<div class="rec-row">' +
+      '<div class="rec-title">' + esc(rec.t) + '</div>' +
+      '<button class="btn sub sm" type="button" data-rec="0">' + esc(rec.btn) + '</button></div>';
   $("todayRec").querySelectorAll("[data-rec]").forEach(function(b){
     b.addEventListener("click", function(){
-      var r = rec[Number(b.dataset.rec)];
-      if (r.tab) { goTab(r.tab); return; }
-      if (r.act && r.act.indexOf("cat:")===0) { goTab("practice"); startPractice(r.act.slice(4)); }
+      if (rec.act === "placement") { startPlacement(); return; }
+      if (rec.tab) { goTab(rec.tab); return; }
+      if (rec.act && rec.act.indexOf("cat:") === 0) { goTab("practice"); startPractice(rec.act.slice(4)); }
     });
   });
   renderPlacementCard();
