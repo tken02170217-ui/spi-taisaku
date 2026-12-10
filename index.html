@@ -258,16 +258,22 @@
         <div class="axis-banner" id="pointBanner" role="button" tabindex="0" aria-label="SPIのポイント（タップで次のポイントへ）">
           <div class="k">SPIのポイント</div>
           <div class="point-rot" id="pointRot">
-            <p class="point-slide on"><span class="pl">①SPIで高得点を取るポイントは、制限時間内になるべく多くの問題を解くことです。</span><span class="pl">そのため、練習段階から本番の時間配分を意識して問題を解きましょう。</span></p>
-            <p class="point-slide" aria-hidden="true"><span class="pl">②SPIで高得点を取るためには、苦手分野の克服が必須です。</span><span class="pl">苦手な問題は重点的に復習しましょう。</span></p>
-            <p class="point-slide" aria-hidden="true"><span class="pl">③練習段階から本番の時間配分を意識して問題を解くことも、</span><span class="pl">有効な対策です。</span></p>
-            <p class="point-slide" aria-hidden="true"><span class="pl">④能力検査では、出題されるレベルの語句や数学の公式などを覚えておくことが重要です。</span><span class="pl">公式を覚えておくと一瞬で解ける問題も多くあります。</span></p>
+            <p class="point-slide on"><span class="pl">SPIで高得点を取るポイントは、制限時間内になるべく多くの問題を解くことです。</span></p>
+            <p class="point-slide" aria-hidden="true"><span class="pl">「全問正解」ではなく「限られた時間で１つでも多く正解する」ことが大事です。</span></p>
+            <p class="point-slide" aria-hidden="true"><span class="pl">SPI 公式によると、能力検査の問題数は約40～97問。</span><span class="pl">所要時間は35～70分程度（※試験形式によって異なる）</span></p>
+            <p class="point-slide" aria-hidden="true"><span class="pl">SPI は高校数学ではなく、処理速度の試験という側面が強い。</span><span class="pl"> 例えば、≪ 120×0.8＝？ 、 250×1.2＝？ 、 3/5＝60％ ≫</span><span class="pl">などが瞬時に出るだけで かなり有利。</span></p>
+            <p class="point-slide" aria-hidden="true"><span class="pl">SPIで高得点を取るためには、苦手分野の克服が必須です。</span><span class="pl">苦手な問題は重点的に復習しましょう。</span></p>
+            <p class="point-slide" aria-hidden="true"><span class="pl">練習段階から本番の時間配分を意識して問題を解くことも、</span><span class="pl">有効な対策です。</span></p>
+            <p class="point-slide" aria-hidden="true"><span class="pl">能力検査では、出題されるレベルの語句や数学の公式などを覚えておくことが重要です。</span><span class="pl">公式を覚えておくと一瞬で解ける問題も多くあります。</span></p>
           </div>
           <div class="point-dots" id="pointDots">
             <button type="button" class="on" aria-label="ポイント1"></button>
             <button type="button" aria-label="ポイント2"></button>
             <button type="button" aria-label="ポイント3"></button>
             <button type="button" aria-label="ポイント4"></button>
+            <button type="button" aria-label="ポイント5"></button>
+            <button type="button" aria-label="ポイント6"></button>
+            <button type="button" aria-label="ポイント7"></button>
           </div>
         </div>
 
@@ -276,7 +282,7 @@
           <ol style="margin:6px 0 0 1.2em; padding:0" class="small">
             <li>右上のボタンから自分の名前を選ぶ（初回だけ）</li>
             <li>演習で分野ごとに解き方を覚える</li>
-            <li>間違えた問題は復習タブで間隔をあけて解き直す<br>（忘却曲線に沿って復習できます）</li>
+            <li>間違えた問題は復習タブで間隔をあけて解き直す（忘却曲線に沿って復習できます）</li>
             <li>本番タブでフル模試・30分チャレンジに挑戦。解いた結果は成績タブでふり返れる</li>
           </ol>
         </div>
@@ -466,7 +472,7 @@ var SUPABASE_URL = "https://plihttvpsdxwuxdinunt.supabase.co";
 var SUPABASE_ANON_KEY = "sb_publishable_ANKC9dvllRZ22x0AvF3dCg_zxGJoVBF";
 var SUPABASE_TABLE = "spi_results";
 var SUPABASE_STUDENTS_TABLE = "spi_students";
-var SUPPORTER_PASSCODE = "spi2026";  // 支援者用一覧のパスコード（ここで変更可）
+var SUPPORTER_PASSCODE = "senku0630";  // 支援者用一覧のパスコード（ここで変更可）
 
 /* フル模試のセクション制限時間（分） */
 var MOCK_TIME_MIN = { "言語": 35, "非言語": 35 };
@@ -479,14 +485,14 @@ var NONLANG_CATS = ["推論","割合・比","損益算","料金の割引","代�
 var ALL_CATS = LANG_CATS.concat(NONLANG_CATS);
 
 var REF_LINK_GROUPS = [
+  { title: "SPIについての概要説明ページ", links: [
+    { name: "SPIの概要と対策（ワンキャリア）", url: "https://www.onecareer.jp/articles/823" }
+  ]},
   { title: "練習問題ページ（無料）", links: [
     { name: "SPIテストセンター模擬試験（大人塾）", url: "https://www.otona-juku.com/examination_preparation/test_center/mogi/" },
     { name: "二語の関係（StudyPro）", url: "https://saisokuspi.com/gengo/nigonokankei/2/10/" },
     { name: "非言語・推論（SPI対策問題集）", url: "https://spi.careermine.jp/higengo/inference/questions/g_question_math_inference_errata_3" },
     { name: "SPI練習問題900問（就活マップ）", url: "https://noahs-ark.co.jp/spi-free/#index_id1" }
-  ]},
-  { title: "SPIについての概要説明ページ", links: [
-    { name: "SPIの概要と対策（ワンキャリア）", url: "https://www.onecareer.jp/articles/823" }
   ]}
 ];
 
@@ -1796,6 +1802,8 @@ rd.readAsText(f); e.target.value = "";
   var banner = $("pointBanner");
   if (!slides.length) return;
   var idx = 0, timer = null;
+  /* 項目ごとの表示時間（ミリ秒）：短い項目は約5秒、長い項目は約7秒 */
+  var DURATIONS = [5000, 5000, 7000, 7000, 5000, 5000, 7000];
   function show(n){
     idx = ((n % slides.length) + slides.length) % slides.length;
     slides.forEach(function(s, i){
@@ -1807,9 +1815,9 @@ rd.readAsText(f); e.target.value = "";
   }
   function start(){
     stop();
-    timer = setInterval(function(){ show(idx + 1); }, 5000);
+    timer = setTimeout(function(){ show(idx + 1); start(); }, DURATIONS[idx] || 5000);
   }
-  function stop(){ if (timer) { clearInterval(timer); timer = null; } }
+  function stop(){ if (timer) { clearTimeout(timer); timer = null; } }
   dots.forEach(function(d, i){
     d.addEventListener("click", function(e){ e.stopPropagation(); show(i); start(); });
   });
