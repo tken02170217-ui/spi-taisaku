@@ -1381,6 +1381,27 @@ function runQuiz(root, opts){
       if (state.answered) return;
       var sec = (Date.now() - qStartedAt) / 1000;
       results.push({ qid: qs[idx].id, category: qs[idx].category, section: qs[idx].section, chosen: -1, correct: false, sec: sec, skipped: true });
+      if (opts.mode === "practice") {
+        /* 演習モード：スキップしてもその場で解説を表示し、「次の問題へ」で進む（記録は従来どおりスキップ扱い） */
+        state.answered = true;
+        if (isInputQ(q)) {
+          var tai3 = root.querySelector("#textAnswerInput");
+          if (tai3) tai3.disabled = true;
+        } else {
+          root.querySelectorAll(".choice").forEach(function(c){
+            var ci = Number(c.dataset.ci);
+            var isAns = isMultiQ(q) ? q.answerIndexes.indexOf(ci) >= 0 : ci === q.answer;
+            if (isAns) c.classList.add("correct");
+          });
+        }
+        var ab2 = $("answerBtn"); if (ab2) ab2.classList.add("hidden");
+        sk.classList.add("hidden");
+        var nb2 = $("nextBtn"); if (nb2) { nb2.classList.remove("hidden"); nb2.textContent = idx >= qs.length - 1 ? "結果を見る" : "次の問題へ"; }
+        $("explainBox").innerHTML = explanationHTML(q, null);
+        bindFormulaButtons($("explainBox"));
+        if (q15Int) clearInterval(q15Int);
+        return;
+      }
       idx++; if (idx >= qs.length) finish(false); else render();
     });
     var qb2 = $("quitBtn");
