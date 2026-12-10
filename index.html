@@ -74,6 +74,11 @@
 
       .card{ background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:18px; box-shadow:var(--shadow); margin-bottom:14px; }
       .card h2{ font-size:1.05rem; margin:0 0 8px; font-weight:900; }
+      .card.rec-card{ padding:12px 16px; }
+      .card.rec-card h2{ margin-bottom:2px; }
+      .rec-row{ display:flex; align-items:center; justify-content:space-between; gap:12px; padding:7px 0; }
+      .rec-row .rec-title{ font-weight:900; flex:1; min-width:0; line-height:1.35; }
+      .rec-row .btn{ flex:none; margin:0; white-space:nowrap; }
       .card h3{ font-size:.95rem; margin:14px 0 6px; font-weight:700; }
       .muted{ color:var(--muted); } .small{ font-size:.82rem; } .tiny{ font-size:.72rem; }
       .row{ display:flex; gap:10px; align-items:center; } .wrap{ flex-wrap:wrap; } .grow{ flex:1; }
@@ -294,7 +299,7 @@
           <div class="stat-box"><b id="stDays">0</b><span>学習した日数</span></div>
         </div>
 
-        <div class="card">
+        <div class="card rec-card">
           <h2>今日のおすすめ</h2>
           <div id="todayRec"></div>
         </div>
@@ -931,9 +936,9 @@ function renderHome(){
   rec.push({ t:"暗算ドリル", d:"割合・分数⇔％・比の暗算は毎日5分。120×0.8、250×1.2 のような頻出計算を速くしよう。", act:"drill", btn:"ドリル開始" });
   if (!rec.length) rec.push({ t:"まずは演習から", d:"分野別演習で解法パターンを覚えよう。", tab:"practice", btn:"演習タブへ" });
   $("todayRec").innerHTML = rec.map(function(r, i){
-    return '<div style="padding:10px 0;' + (i<rec.length-1 ? "border-bottom:1px solid var(--line);" : "") + '">' +
-      '<div style="font-weight:900">' + esc(r.t) + '</div><div class="small muted">' + esc(r.d) + '</div>' +
-      '<button class="btn sub sm" type="button" data-rec="' + i + '" style="margin-top:8px">' + esc(r.btn) + '</button></div>';
+    return '<div class="rec-row" style="' + (i<rec.length-1 ? "border-bottom:1px solid var(--line);" : "") + '">' +
+      '<div class="rec-title">' + esc(r.t) + '</div>' +
+      '<button class="btn sub sm" type="button" data-rec="' + i + '">' + esc(r.btn) + '</button></div>';
   }).join("");
   $("todayRec").querySelectorAll("[data-rec]").forEach(function(b){
     b.addEventListener("click", function(){
