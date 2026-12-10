@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#2456d6" />
+    <meta name="theme-color" content="#1a7cff" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -19,20 +19,20 @@
     <style>
       button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
       :root{
-        --bg:#f4f7fd; --surface:#ffffff; --surface2:#eef3fc; --ink:#17233c; --muted:#5d6f8c;
-        --line:#dbe4f2; --blue:#2456d6; --blue-deep:#173f9e; --blue-soft:#e2ebfd;
-        --green:#0d9668; --green-soft:#dcf5ea; --red:#dd4438; --red-soft:#fde7e4;
-        --amber:#d97e06; --amber-soft:#fdf0da; --violet:#6d4bd8;
-        --shadow:0 6px 22px rgba(23,52,110,.08); --radius:18px;
+        --bg:#edf6ff; --surface:#ffffff; --surface2:#e3f0ff; --ink:#16294d; --muted:#46608a;
+        --line:#c7ddf7; --blue:#1a7cff; --blue-deep:#0a4fc4; --blue-soft:#d9ecff;
+        --green:#0aa86e; --green-soft:#d2f7e6; --red:#e23f33; --red-soft:#ffe3e0;
+        --amber:#f07d00; --amber-soft:#ffedd1; --violet:#7a5af8; --orange:#ff8a2a;
+        --shadow:0 6px 22px rgba(26,124,255,.10); --radius:18px;
         color-scheme: light dark;
       }
       @media (prefers-color-scheme: dark){
         :root{
-          --bg:#0d1424; --surface:#172238; --surface2:#1d2c49; --ink:#e9effb; --muted:#9db0d0;
-          --line:#2b3d61; --blue:#7ba2ff; --blue-deep:#a9c2ff; --blue-soft:#22355f;
-          --green:#3ecf97; --green-soft:#123527; --red:#ff7a6e; --red-soft:#40201d;
-          --amber:#f5ab3d; --amber-soft:#3d2c10; --violet:#b39dff;
-          --shadow:0 6px 22px rgba(0,0,0,.35);
+          --bg:#1b2b4d; --surface:#263a63; --surface2:#2f4a7a; --ink:#f0f6ff; --muted:#b9cdee;
+          --line:#3d5a8a; --blue:#6db3ff; --blue-deep:#c2ddff; --blue-soft:#2f4f86;
+          --green:#4ade9e; --green-soft:#1d4d38; --red:#ff8a7d; --red-soft:#5a2d2a;
+          --amber:#ffb04d; --amber-soft:#5a3d16; --violet:#b7a6ff; --orange:#ffb04d;
+          --shadow:0 6px 22px rgba(0,0,0,.28);
         }
       }
       *{ box-sizing:border-box; }
@@ -133,8 +133,12 @@
       .btn{
         display:inline-flex; align-items:center; justify-content:center; gap:8px;
         border:none; border-radius:14px; padding:13px 20px; font-weight:700; font-size:1rem;
-        background:var(--blue); color:#fff; min-height:3.2rem; text-decoration:none; text-align:center;
+        background:linear-gradient(135deg, var(--blue) 0%, #00a8c5 130%); color:#fff; min-height:3.2rem; text-decoration:none; text-align:center;
+        box-shadow:0 4px 14px rgba(26,124,255,.28);
       }
+      .btn.sub, .btn.ghost{ box-shadow:none; }
+      .btn.green{ background:linear-gradient(135deg, var(--green) 0%, #35c759 130%); box-shadow:0 4px 14px rgba(10,168,110,.28); }
+      .btn.warn{ background:linear-gradient(135deg, var(--amber) 0%, var(--orange) 100%); box-shadow:0 4px 14px rgba(240,125,0,.28); }
       .btn:active{ transform:scale(.98); }
       .btn.sub{ background:var(--surface2); color:var(--ink); border:1.5px solid var(--line); }
       .btn.ghost{ background:transparent; color:var(--blue); border:1.5px solid var(--blue); }
@@ -146,8 +150,8 @@
       .btn.sm{ padding:8px 14px; min-height:2.5rem; font-size:.88rem; border-radius:11px; }
 
       .axis-banner{
-        background:linear-gradient(120deg, var(--blue) 0%, var(--violet) 130%); color:#fff;
-        border-radius:var(--radius); padding:12px 16px; margin-bottom:14px; box-shadow:var(--shadow);
+        background:linear-gradient(120deg, #1a7cff 0%, #00b894 58%, #ff9f2e 135%); color:#fff;
+        border-radius:var(--radius); padding:12px 16px; margin-bottom:14px; box-shadow:0 8px 22px rgba(0,168,140,.22);
       }
       .axis-banner .k{ font-size:1.12rem; font-weight:900; letter-spacing:.06em; line-height:1.3; }
       .axis-banner{ cursor:pointer; }
@@ -216,9 +220,25 @@
       .sec-head h2{ font-size:1.05rem; margin:0; font-weight:900; }
       .sec-head .bar{ flex:1; height:1px; background:var(--line); }
 
-      .hud{ position:sticky; top:64px; z-index:30; background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:10px 14px; box-shadow:var(--shadow); margin-bottom:12px; }
-      .hud .nums{ display:flex; justify-content:space-between; gap:8px; font-size:.8rem; font-weight:700; flex-wrap:wrap; }
+      .hud{ position:sticky; top:64px; z-index:30; background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:8px 12px; box-shadow:var(--shadow); margin-bottom:12px; }
+      .hud .nums{ display:flex; justify-content:flex-start; align-items:center; gap:8px; font-size:.8rem; font-weight:700; flex-wrap:nowrap; overflow:hidden; }
       .hud .nums b{ font-size:1.05rem; }
+      .hud .nums > span{ white-space:nowrap; flex:none; }
+      .hud .nums > span.hud-title{ flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; }
+      .hud-bars{ display:flex; align-items:center; gap:10px; margin-top:5px; }
+      .hud-bars .time-track{ flex:1; margin-top:0; }
+      .hud-bars .q15{ flex:1.4; margin-top:0; display:flex; align-items:center; gap:7px; }
+      .hud-bars .q15 .lbl{ display:flex; gap:6px; font-size:.68rem; color:var(--muted); font-weight:700; white-space:nowrap; flex:none; }
+      .hud-bars .q15-track{ flex:1; margin-top:0; }
+      /* 問題中はタブバーを隠し、その分の縦を表示に使う */
+      body.quiz-active nav.tabbar{ display:none; }
+      body.quiz-active{ padding-bottom:calc(14px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+      body.quiz-active .quiz-actions{ bottom:max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+      /* 2問目以降の共通指示文：小さい1行表示（タップで開く） */
+      .q-instr-small{ display:block; font-size:.68rem; line-height:1.45; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:pointer; margin-bottom:3px; }
+      .q-instr-small.open{ white-space:pre-wrap; overflow:visible; font-size:.84rem; color:var(--ink); }
+      .quit-btn{ flex:none; display:inline-flex; align-items:center; justify-content:center; font-size:.68rem; font-weight:700; line-height:1.2; color:var(--muted); background:var(--surface2); border:1px solid var(--line); border-radius:999px; padding:3px 10px; min-height:1.65rem; margin-right:2px; }
+      .quit-btn:active{ transform:scale(.97); }
       .time-track{ height:8px; background:var(--surface2); border-radius:99px; overflow:hidden; margin-top:6px; }
       .time-fill{ height:100%; background:var(--blue); border-radius:99px; transition:width .3s linear; }
       .time-fill.low{ background:var(--red); }
@@ -231,7 +251,8 @@
       @media (prefers-reduced-motion: reduce){ .q15-fill.over{ animation:none; } .btn:active{ transform:none; } }
 
       /* ===== 問題画面の操作ボタン行：タブバーの上に下部固定（sticky） =====
-         スキップ／やめる／次の問題へ（と複数選択・入力式の確定ボタン）を常に押せるようにする。
+         スキップ／次の問題へ（と複数選択・入力式の確定ボタン）を常に押せるようにする。
+         「やめる」は下部ではなく、HUD左上の小さなボタン（.quit-btn）に置く。
          bottom はタブバー（ボタン min-height 3.6rem ＋ セーフエリア）分を確保し、
          重ならないようにする。カード下部とルート下部に余白を取り、
          スティッキーな行が最後の内容（出典など）を隠さないようにする。 */
@@ -249,8 +270,10 @@
       }
       .quiz-actions .btn{ flex:none; }
       .quiz-actions .btn.grow{ flex:1 1 auto; }
-      #quizRoot, #examRoot, #placementRoot, #reviewRoot, #missRoot{ padding-bottom:12px; }
-      #quizRoot .card:has(.quiz-actions), #examRoot .card:has(.quiz-actions), #placementRoot .card:has(.quiz-actions), #reviewRoot .card:has(.quiz-actions), #missRoot .card:has(.quiz-actions){ padding-bottom:18px; }
+      /* 下部固定行に最後の選択肢が隠れないよう、カード下部に固定行の高さ分以上の余白を確保する */
+      #quizRoot, #examRoot, #placementRoot, #reviewRoot, #missRoot{ padding-bottom:28px; }
+      #quizRoot .card:has(.quiz-actions), #examRoot .card:has(.quiz-actions), #placementRoot .card:has(.quiz-actions), #reviewRoot .card:has(.quiz-actions), #missRoot .card:has(.quiz-actions){ padding-bottom:96px; }
+      html{ scroll-padding-bottom:150px; }
 
       .qmeta{ display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px; }
       .qtext{ font-size:1.05rem; font-weight:500; white-space:pre-wrap; margin:6px 0 14px; }
@@ -275,6 +298,40 @@
       .source-note{ font-size:.72rem; color:var(--muted); margin-top:10px; border-top:1px dashed var(--line); padding-top:8px; }
       .verdict{ font-size:1.25rem; font-weight:900; }
       .verdict.ok{ color:var(--green); } .verdict.ng{ color:var(--red); }
+
+      /* ===== 短い選択肢は2列グリッド ===== */
+      .choices-grid{ display:grid; grid-template-columns:1fr 1fr; gap:8px; align-items:stretch; }
+      .choices-grid .choice{ margin-bottom:0; height:100%; align-items:center; }
+      .choices-grid > p{ grid-column:1 / -1; }
+      /* 解説表示中は選択肢をコンパクトに保つ */
+      #choicesBox.compact .choice{ padding:8px 11px; min-height:2.6rem; font-size:.92rem; margin-bottom:6px; }
+      #choicesBox.compact.choices-grid .choice{ margin-bottom:0; }
+      /* 解説が長い場合は解説枠の中だけスクロール（ボタン行は常に見える） */
+      #quizRoot .explain, #missRoot .explain, #reviewRoot .explain{ max-height:38vh; overflow-y:auto; -webkit-overflow-scrolling:touch; }
+
+      /* ===== ゲーム要素（XP・レベル・コンボ・演出） ===== */
+      .game-card{ background:linear-gradient(135deg, var(--surface) 0%, var(--blue-soft) 160%); }
+      .game-top{ display:flex; gap:12px; align-items:center; }
+      .level-badge{ flex:none; width:64px; height:64px; border-radius:50%; display:flex; flex-direction:column; align-items:center; justify-content:center; background:linear-gradient(135deg, var(--blue), #00b894); color:#fff; font-size:.62rem; font-weight:700; line-height:1.1; box-shadow:0 4px 14px rgba(26,124,255,.3); }
+      .level-badge b{ font-size:1.45rem; font-weight:900; line-height:1; }
+      .xp-track{ height:12px; background:var(--surface2); border-radius:99px; overflow:hidden; margin-top:5px; }
+      .xp-fill{ height:100%; background:linear-gradient(90deg, var(--blue), var(--green)); border-radius:99px; transition:width .5s ease; }
+      .streak-chip{ display:inline-block; padding:3px 10px; border-radius:999px; font-size:.72rem; font-weight:900; background:var(--amber-soft); color:var(--amber); white-space:nowrap; }
+      .combo-badge{ display:inline-block; padding:2px 10px; border-radius:999px; font-size:.72rem; font-weight:900; color:#fff; background:linear-gradient(90deg, var(--amber), var(--orange)); white-space:nowrap; }
+      .combo-badge.subtle{ background:var(--surface2); color:var(--muted); font-size:.64rem; padding:1px 8px; }
+      .encourage{ margin-top:10px; font-weight:900; color:var(--amber); font-size:.95rem; }
+      @keyframes choice-pop{ 0%{ transform:scale(1); } 40%{ transform:scale(1.045) translateY(-2px); } 100%{ transform:scale(1); } }
+      .choice.bounce, input.bounce{ animation:choice-pop .45s ease; }
+      .confetti-box{ position:fixed; inset:0; pointer-events:none; z-index:130; overflow:hidden; }
+      .confetti-piece{ position:absolute; top:-14px; width:8px; height:13px; border-radius:2px; opacity:.95; animation:confetti-fall 1.5s ease-in forwards; }
+      @keyframes confetti-fall{ to{ transform:translate(var(--dx, 0px), 106vh) rotate(560deg); } }
+      .celebrate{ position:fixed; inset:0; z-index:120; display:flex; align-items:center; justify-content:center; pointer-events:none; padding:20px; }
+      .celebrate-in{ background:var(--surface); border:2px solid var(--amber); color:var(--ink); border-radius:20px; padding:20px 26px; text-align:center; box-shadow:0 14px 40px rgba(20,40,90,.28); max-width:88vw; animation:choice-pop .45s ease; }
+      .celebrate-in .ct{ font-size:1.35rem; font-weight:900; color:var(--amber); }
+      .celebrate-in .cs{ font-size:.88rem; margin-top:4px; }
+      .praise-pop{ position:fixed; left:50%; top:30%; transform:translate(-50%,-50%) scale(.8); z-index:125; background:var(--amber); color:#fff; font-weight:900; font-size:1.05rem; padding:10px 22px; border-radius:999px; box-shadow:0 10px 26px rgba(240,125,0,.35); opacity:0; pointer-events:none; transition:opacity .18s ease, transform .18s ease; }
+      .praise-pop.show{ opacity:1; transform:translate(-50%,-50%) scale(1); }
+      @media (prefers-reduced-motion: reduce){ .choice.bounce, input.bounce, .celebrate-in{ animation:none; } .xp-fill{ transition:none; } .praise-pop{ transition:none; } }
 
       .flash{ perspective:900px; margin:8px 0 14px; }
       .flash-in{ position:relative; min-height:210px; transform-style:preserve-3d; transition:transform .45s; cursor:pointer; }
@@ -347,14 +404,24 @@
       @media (max-width: 600px){
         main{ padding:8px 10px 2px; }
         .hud{ top:48px; padding:5px 9px; margin-bottom:6px; border-radius:10px; }
-        .hud .nums{ font-size:.66rem; line-height:1.3; }
+        .hud .nums{ font-size:.66rem; line-height:1.3; gap:6px; }
         .hud .nums b{ font-size:.84rem; }
+        .hud .nums .pace-span{ display:none; }
+        .hud-bars{ margin-top:3px; gap:7px; }
+        .hud-bars .q15 .lbl{ font-size:.58rem; gap:4px; }
         .time-track{ margin-top:3px; height:5px; }
         .q15{ margin-top:3px; }
         .q15 .lbl{ font-size:.62rem; line-height:1.25; }
         .q15-track{ height:5px; margin-top:1px; }
         #quizRoot .card, #examRoot .card, #placementRoot .card, #reviewRoot .card, #missRoot .card{ padding:10px 10px 11px; margin-bottom:10px; }
-        #quizRoot .card:has(.quiz-actions), #examRoot .card:has(.quiz-actions), #placementRoot .card:has(.quiz-actions), #reviewRoot .card:has(.quiz-actions), #missRoot .card:has(.quiz-actions){ padding-bottom:11px; }
+        #quizRoot .card:has(.quiz-actions), #examRoot .card:has(.quiz-actions), #placementRoot .card:has(.quiz-actions), #reviewRoot .card:has(.quiz-actions), #missRoot .card:has(.quiz-actions){ padding-bottom:66px; }
+        .quit-btn{ font-size:.6rem; padding:2px 8px; min-height:1.45rem; }
+        .choices-grid{ gap:6px; }
+        .choices-grid .choice{ padding:6px 8px; }
+        #choicesBox.compact .choice{ padding:5px 8px; min-height:2.1rem; font-size:.8rem; margin-bottom:3px; }
+        #quizRoot .explain, #missRoot .explain, #reviewRoot .explain{ max-height:30vh; }
+        .level-badge{ width:56px; height:56px; }
+        .level-badge b{ font-size:1.25rem; }
         .qmeta{ gap:4px; margin-bottom:3px; }
         .qmeta .chip{ font-size:.58rem; padding:1px 6px; line-height:1.35; }
         .qtext{ font-size:.84rem; line-height:1.42; margin:2px 0 6px; }
@@ -390,8 +457,8 @@
         <div class="days-zone">
           <button class="brand-days" id="brandDays" type="button" aria-label="受験日を変更"></button>
         </div>
-        <button class="menu-btn" id="drawerOpenBtn" type="button" aria-label="使い方・参考リンク・記録を開く" aria-controls="sideDrawer" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
         <button class="who-chip" id="whoChip" type="button">名前を選ぶ</button>
+        <button class="menu-btn" id="drawerOpenBtn" type="button" aria-label="使い方・参考リンク・記録を開く" aria-controls="sideDrawer" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
       </div>
     </header>
 
@@ -418,6 +485,8 @@
             <button type="button" aria-label="ポイント7"></button>
           </div>
         </div>
+
+        <div id="gameCard"></div>
 
         <div id="quotaCard"></div>
 
@@ -748,7 +817,7 @@ var DEFAULT_STUDENTS = [
 ];
 function defaultStore(){
   return { students: JSON.parse(JSON.stringify(DEFAULT_STUDENTS)), currentStudentId: null,
-    attempts: [], review: {}, vocabSeen: {}, studyDays: {}, pendingSync: [], examDates: {} };
+    attempts: [], review: {}, vocabSeen: {}, studyDays: {}, pendingSync: [], examDates: {}, game: {} };
 }
 var store = defaultStore();
 try {
@@ -834,6 +903,31 @@ function richHTML(raw, spans){
   return h + esc(s.slice(pos));
 }
 function questionHTML(q){ var a = UNDERLINE[q.id]; return richHTML(q.question, a && a.question); }
+/* richHTML の範囲指定版：下線範囲を保ったまま文字列の一部だけをHTML化する（共通指示文の分割表示用） */
+function richHTMLSlice(raw, spans, from, to){
+  var s = String(raw == null ? "" : raw);
+  to = Math.min(to, s.length);
+  if (from >= to) return "";
+  if (!spans || !spans.length) return esc(s.slice(from, to));
+  var ranges = [];
+  spans.forEach(function(sp){
+    if (!sp || !sp.text) return;
+    var start = nthOccurrenceIndex(s, sp.text, sp.occurrence || 1);
+    if (start >= 0) ranges.push([start, start + sp.text.length]);
+  });
+  if (!ranges.length) return esc(s.slice(from, to));
+  ranges.sort(function(a, b){ return a[0] - b[0]; });
+  var h = "", pos = from;
+  ranges.forEach(function(r){
+    var a = Math.max(r[0], from), b = Math.min(r[1], to);
+    if (b <= a || b <= pos) return;
+    if (a > pos) h += esc(s.slice(pos, a));
+    h += '<u class="uline">' + esc(s.slice(Math.max(a, pos), b)) + "</u>";
+    pos = b;
+  });
+  if (pos < to) h += esc(s.slice(pos, to));
+  return h;
+}
 function passageHTML(q){ var a = UNDERLINE[q.id]; return richHTML(q.passage, a && a.passage); }
 function choiceHTML(q, i){ var a = UNDERLINE[q.id]; return richHTML(q.choices[i], a && a.choices && a.choices[String(i)]); }
 function shuffle(a){ var x = a.slice(); for (var i=x.length-1;i>0;i--){ var j = Math.floor(Math.random()*(i+1)); var t=x[i]; x[i]=x[j]; x[j]=t; } return x; }
@@ -1159,6 +1253,114 @@ function quotaSnapshot(){
     quota: info.quota, todayDone: info.todayDone, hasPlacement: info.hasPlacement };
 }
 
+/* ================= ゲーム要素（XP・レベル・コンボ・ストリーク） =================
+   XPは記録（attemptsのdetails）から再計算できるのが正本：正解1問＝10XP、
+   コンボ（連続正解）が伸びるほど1問のXPが少し増える（コンボ数−1、上限+10）。
+   スキップ・不正解は0XPでコンボはリセット。計算結果は学生ごとに store.game へ端末保存する。
+   レベルは100XPごとに1つ上がる。 */
+var XP_PER_CORRECT = 10;
+var PRAISE_WORDS = ["その調子！", "すごい！", "ナイス！", "いいね！", "やるね！", "絶好調！"];
+function pickPraise(){ return PRAISE_WORDS[Math.floor(Math.random() * PRAISE_WORDS.length)]; }
+function reducedMotion(){ try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch(e){ return false; } }
+function xpGainForCombo(combo){ return XP_PER_CORRECT + Math.min(10, Math.max(0, combo - 1)); }
+function xpForDetails(details){
+  var xp = 0, combo = 0, maxCombo = 0;
+  (details || []).forEach(function(d){
+    if (!d || d.skipped) { combo = 0; return; }
+    if (d.correct) { combo++; if (combo > maxCombo) maxCombo = combo; xp += xpGainForCombo(combo); }
+    else combo = 0;
+  });
+  return { xp: xp, maxCombo: maxCombo };
+}
+function xpForAttempt(a){
+  if (!a) return 0;
+  if (a.details && a.details.length) return xpForDetails(a.details).xp;
+  return (a.totalCorrect || 0) * XP_PER_CORRECT;
+}
+function totalXPForAttempts(atts){ var t = 0; (atts || []).forEach(function(a){ t += xpForAttempt(a); }); return t; }
+function levelFromXP(xp){
+  var level = Math.floor(xp / 100) + 1;
+  var into = xp % 100;
+  return { level: level, into: into, toNext: 100 - into, pct: into };
+}
+function streakForAttempts(atts){
+  var days = {};
+  (atts || []).forEach(function(a){ if (a.date) { var d = jstDateOf(a.date); if (d) days[d] = true; } });
+  var streak = 0, cur = jstTodayStr();
+  if (!days[cur]) cur = addDaysStr(cur, -1);
+  while (days[cur]) { streak++; cur = addDaysStr(cur, -1); }
+  return streak;
+}
+function gameStateFor(sid){
+  if (!store.game) store.game = {};
+  if (!store.game[sid]) store.game[sid] = { xp: 0, seenLevel: null, missionDay: "" };
+  return store.game[sid];
+}
+/* 記録からXPを再計算し、学生ごとの保存値に同期する。戻り値 {xp, lv, streak, leveledUp} */
+function syncGameState(){
+  var s = currentStudent(); if (!s) return null;
+  var atts = myAttempts();
+  var xp = totalXPForAttempts(atts);
+  var lv = levelFromXP(xp);
+  var g = gameStateFor(s.id);
+  var leveledUp = false;
+  if (g.seenLevel === null || g.seenLevel === undefined) { g.seenLevel = lv.level; }
+  else if (lv.level > g.seenLevel) { leveledUp = true; g.seenLevel = lv.level; }
+  else if (lv.level < g.seenLevel) { g.seenLevel = lv.level; }
+  if (g.xp !== xp) g.xp = xp;
+  save();
+  return { xp: xp, lv: lv, streak: streakForAttempts(atts), leveledUp: leveledUp };
+}
+function launchConfetti(n){
+  if (reducedMotion()) return;
+  var colors = ["#1a7cff", "#00b894", "#ff8a2a", "#f07d00", "#7a5af8", "#ff5a76"];
+  var box = document.createElement("div"); box.className = "confetti-box"; box.setAttribute("aria-hidden", "true");
+  for (var i = 0; i < (n || 18); i++) {
+    var p = document.createElement("span"); p.className = "confetti-piece";
+    p.style.left = (Math.random() * 100) + "%";
+    p.style.background = colors[i % colors.length];
+    p.style.setProperty("--dx", Math.round((Math.random() - 0.5) * 160) + "px");
+    p.style.animationDelay = (Math.random() * 0.25) + "s";
+    if (i % 3 === 0) p.style.borderRadius = "50%";
+    box.appendChild(p);
+  }
+  document.body.appendChild(box);
+  setTimeout(function(){ box.remove(); }, 2100);
+}
+function showCelebration(title, sub, confetti){
+  var el = document.createElement("div"); el.className = "celebrate"; el.setAttribute("role", "status");
+  el.innerHTML = '<div class="celebrate-in"><div class="ct">' + esc(title) + '</div>' + (sub ? '<div class="cs">' + esc(sub) + "</div>" : "") + "</div>";
+  document.body.appendChild(el);
+  if (confetti) launchConfetti(26);
+  setTimeout(function(){ el.remove(); }, 2400);
+}
+function showPraise(text){
+  var el = document.createElement("div"); el.className = "praise-pop"; el.textContent = text;
+  document.body.appendChild(el);
+  requestAnimationFrame(function(){ el.classList.add("show"); });
+  setTimeout(function(){ el.classList.remove("show"); }, 950);
+  setTimeout(function(){ el.remove(); }, 1200);
+}
+function renderGameCard(){
+  var el = $("gameCard"); if (!el) return;
+  var s = currentStudent();
+  if (!s) { el.innerHTML = ""; return; }
+  var info = syncGameState(); if (!info) { el.innerHTML = ""; return; }
+  var totalCorrect = 0; myAttempts().forEach(function(a){ totalCorrect += a.totalCorrect || 0; });
+  var h = '<div class="card game-card"><div class="game-top">' +
+    '<div class="level-badge"><span>LEVEL</span><b>' + info.lv.level + "</b></div>" +
+    '<div class="grow"><div class="row wrap" style="gap:6px"><b style="font-size:.95rem">あと ' + info.lv.toNext + " XP で Lv." + (info.lv.level + 1) + "</b>" +
+    (info.streak > 0 ? '<span class="streak-chip">' + info.streak + "日連続で学習中</span>" : "") + "</div>" +
+    '<div class="xp-track"><div class="xp-fill" style="width:' + info.lv.pct + '%"></div></div>' +
+    '<p class="tiny muted" style="margin:4px 0 0">累計 ' + info.xp + " XP ／ 正解 " + totalCorrect + "問</p></div></div></div>";
+  el.innerHTML = h;
+}
+/* 短い選択肢だけの設問か（全選択肢が空白を除いて12文字以内）。2列グリッド表示の判定 */
+function isShortChoiceSet(q){
+  if (!q || !Array.isArray(q.choices) || q.choices.length < 2) return false;
+  return q.choices.every(function(c){ return String(c == null ? "" : c).replace(/[\s　]/g, "").length <= 12; });
+}
+
 /* ================= ホーム ================= */
 function renderBankNotice(){
   /* 問題データに関する表示は学生向け画面に出さない（表示要素は置かない） */
@@ -1279,9 +1481,27 @@ function renderHome(){
       if (rec.act && rec.act.indexOf("cat:") === 0) { goTab("practice"); startPractice(rec.act.slice(4)); }
     });
   });
+  var homeGameInfo = currentStudent() ? syncGameState() : null;
+  renderGameCard();
   renderQuotaCard();
   renderTodayReviewCard();
   renderSync();
+  /* レベルアップ＆ミッション達成の演出（学生がいて、ホーム表示のときだけ・各1回） */
+  var gs = currentStudent();
+  if (gs) {
+    var gInfo = homeGameInfo;
+    if (gInfo && gInfo.leveledUp) {
+      showCelebration("レベルアップ！", "Lv." + gInfo.lv.level + " になったよ。この調子で進もう！", true);
+    } else {
+      var qInfo = quotaInfoFor(myAttempts(), myExamDate());
+      var achievedNow = !!(qInfo && qInfo.todayDone > 0 && ((typeof qInfo.quota === "number" && qInfo.todayDone >= qInfo.quota) || qInfo.remaining <= 0));
+      var gst = gameStateFor(gs.id);
+      if (achievedNow && gst.missionDay !== jstTodayStr()) {
+        gst.missionDay = jstTodayStr(); save();
+        showCelebration("今日のミッション達成！", "今日の目標をクリアしたよ。おつかれさま！", true);
+      }
+    }
+  }
 }
 $("brandDays").addEventListener("click", function(){
   if (!requireName()) return;
@@ -1394,24 +1614,70 @@ function runQuiz(root, opts){
   var instantAdvance = (opts.mode === "exam" || opts.mode === "placement" || opts.mode === "review");
   /* 回答確定直後の二重タップで次の問題を誤って回答しないための入力ロック期限 */
   var inputLockUntil = 0;
+  /* ゲーム要素：セッション内のコンボと獲得XP。試験・実力テストでは演出を控えめにする */
+  var combo = 0, maxCombo = 0, sessionXP = 0;
+  var isExamLike = (opts.mode === "exam" || opts.mode === "placement");
+  var isCelebrationMode = (opts.mode === "practice" || opts.mode === "miss" || opts.mode === "review");
+  /* セッション内で既出の共通指示文（冒頭の前置き）を記録し、2回目以降は小さく1行表示する */
+  var seenInstrHeads = {};
+  function instrHeadOf(q){
+    var raw = String(q.question || "");
+    var nl = raw.indexOf("\n");
+    var head = null;
+    if (nl >= 10) head = raw.slice(0, nl);
+    else { var m = raw.match(/^[^。\n]{9,}。/); if (m && m[0].length < raw.length) head = m[0]; }
+    if (!head || head.length < 10 || head.length >= raw.length) return null;
+    return head;
+  }
+  function questionBodyHTML(q){
+    var head = instrHeadOf(q);
+    var collapsed = !!(head && seenInstrHeads[head]);
+    if (head) seenInstrHeads[head] = true;
+    if (!collapsed) return questionHTML(q);
+    var raw = String(q.question || "");
+    var spans = (UNDERLINE[q.id] || {}).question;
+    var restFrom = head.length + (raw.charAt(head.length) === "\n" ? 1 : 0);
+    return '<span class="q-instr-small" id="instrToggle" role="button" tabindex="0" title="タップで開く">' + richHTMLSlice(raw, spans, 0, head.length) + "</span>" + richHTMLSlice(raw, spans, restFrom, raw.length);
+  }
+  /* 解説表示中は問題文を折りたたみ、「問題文を表示」で開けるようにする（本文表示中の長文も閉じる） */
+  function foldQuestionText(){
+    var qt = root.querySelector(".qtext");
+    if (!qt || root.querySelector("#showQtextBtn")) return;
+    var pbox = root.querySelector("#passageBox"), pbtn = root.querySelector("#showPassageBtn");
+    if (pbox && pbox.style.display !== "none") { pbox.style.display = "none"; if (pbtn) pbtn.textContent = "本文を表示する"; }
+    qt.style.display = "none";
+    var tg = document.createElement("button");
+    tg.className = "btn sub sm block"; tg.type = "button"; tg.id = "showQtextBtn"; tg.textContent = "問題文を表示";
+    tg.style.margin = "2px 0 6px";
+    tg.addEventListener("click", function(){
+      var show = qt.style.display === "none";
+      qt.style.display = show ? "" : "none";
+      tg.textContent = show ? "問題文を隠す" : "問題文を表示";
+    });
+    qt.parentNode.insertBefore(tg, qt);
+  }
 
   function stopTimers(){ if (timerInt) clearInterval(timerInt); if (q15Int) clearInterval(q15Int); timerInt = q15Int = null; }
   function elapsedTotal(){ return (Date.now() - startedAt) / 1000; }
 
   function hudHTML(){
     var h = '<div class="hud"><div class="nums">';
-    h += "<span>" + esc(opts.title) + "</span>";
+    h += '<button class="quit-btn" type="button" id="quitBtn">やめる</button>';
+    h += '<span class="hud-title">' + esc(opts.title) + "</span>";
     h += "<span>" + (idx+1) + " / " + qs.length + " 問</span>";
+    if (combo >= 2) h += '<span class="combo-badge' + (isExamLike ? " subtle" : "") + '">' + combo + "コンボ！</span>";
     if (remain !== null) {
       var left = Math.max(0, remain - elapsedTotal());
       var answeredCount = results.length;
       var pace = elapsedTotal() > 5 && answeredCount > 0 ? Math.floor(answeredCount / elapsedTotal() * remain) : null;
       h += "<span>残り <b>" + fmtTime(left) + "</b></span>";
-      if (pace !== null) h += "<span>このペースで約 <b>" + pace + "</b> 問</span>";
+      if (pace !== null) h += '<span class="pace-span">このペースで約 <b>' + pace + "</b> 問</span>";
     }
     h += "</div>";
-    if (remain !== null) { var pct = Math.max(0, 100 - elapsedTotal()/remain*100); h += '<div class="time-track"><div class="time-fill' + (pct<20?" low":"") + '" style="width:' + pct + '%"></div></div>'; }
-    if (!opts.hideQ15) { var tgtSec = targetSecForQuestion(qs[idx]); h += '<div class="q15"><div class="lbl"><span>1問の目安 ' + tgtSec + '秒</span><span class="q15sec">0.0秒</span></div><div class="q15-track"><div class="q15-fill"></div></div></div>'; }
+    var bars = "";
+    if (remain !== null) { var pct = Math.max(0, 100 - elapsedTotal()/remain*100); bars += '<div class="time-track"><div class="time-fill' + (pct<20?" low":"") + '" style="width:' + pct + '%"></div></div>'; }
+    if (!opts.hideQ15) { var tgtSec = targetSecForQuestion(qs[idx]); bars += '<div class="q15"><div class="lbl"><span>1問の目安 ' + tgtSec + '秒</span><span class="q15sec">0.0秒</span></div><div class="q15-track"><div class="q15-fill"></div></div></div>'; }
+    if (bars) h += '<div class="hud-bars">' + bars + "</div>";
     return h + "</div>";
   }
 
@@ -1432,13 +1698,13 @@ function runQuiz(root, opts){
     h += "</div>";
     if (isReading) {
       h += '<div class="kbd-note"><b>長文読解の進め方（教材より）：</b>まず設問を先に読んでから本文を読む。極端な表現・本文にない内容は誤答になりやすい。</div>';
-      h += '<div class="qtext" style="margin-top:12px">' + questionHTML(q) + "</div>";
+      h += '<div class="qtext" style="margin-top:12px">' + questionBodyHTML(q) + "</div>";
       h += '<button class="btn sub block" type="button" id="showPassageBtn">' + (state.passageShown ? "本文を隠す" : "本文を表示する") + "</button>";
       h += '<div class="passage" id="passageBox" style="display:' + (state.passageShown ? "block" : "none") + ';margin-top:12px">' + passageHTML(q) + "</div>";
     } else {
-      h += '<div class="qtext">' + questionHTML(q) + "</div>";
+      h += '<div class="qtext">' + questionBodyHTML(q) + "</div>";
     }
-    h += '<div id="choicesBox">';
+    h += '<div id="choicesBox"' + (!isInputQ(q) && isShortChoiceSet(q) ? ' class="choices-grid"' : "") + ">";
     if (isInputQ(q)) {
       h += '<p class="small muted" style="margin:4px 0 8px">答えを直接入力してね（選択肢のない入力式問題）。</p>';
       h += '<input type="text" id="textAnswerInput" placeholder="答えを入力" autocomplete="off" style="font-size:1.1rem;font-weight:700" />';
@@ -1462,7 +1728,6 @@ function runQuiz(root, opts){
       h += '<button class="btn sub" type="button" id="skipBtn">スキップ</button>';
       h += '<button class="btn green grow hidden" type="button" id="nextBtn">次の問題へ</button>';
     }
-    h += '<button class="btn sub" type="button" id="quitBtn">やめる</button>';
     h += "</div>";
     h += "</div>";
     root.innerHTML = h;
@@ -1489,6 +1754,8 @@ function runQuiz(root, opts){
       }
     }, 100);
 
+    var itg = $("instrToggle");
+    if (itg) itg.addEventListener("click", function(){ itg.classList.toggle("open"); });
     var pb = $("showPassageBtn");
     if (pb) pb.addEventListener("click", function(){
       var box = $("passageBox"); var show = box.style.display === "none";
@@ -1538,6 +1805,7 @@ function runQuiz(root, opts){
       if (Date.now() < inputLockUntil) return;
       var sec = (Date.now() - qStartedAt) / 1000;
       results.push({ qid: qs[idx].id, category: qs[idx].category, section: qs[idx].section, chosen: -1, correct: false, sec: sec, skipped: true });
+      combo = 0;
       if (opts.mode === "practice" || opts.mode === "miss") {
         /* 演習・ミス集モード：スキップしてもその場で解説を表示し、「次の問題へ」で進む（記録は従来どおりスキップ扱い） */
         state.answered = true;
@@ -1551,6 +1819,8 @@ function runQuiz(root, opts){
             if (isAns) c.classList.add("correct");
           });
         }
+        var cbx2 = root.querySelector("#choicesBox"); if (cbx2) cbx2.classList.add("compact");
+        foldQuestionText();
         var ab2 = $("answerBtn"); if (ab2) ab2.classList.add("hidden");
         sk.classList.add("hidden");
         var nb2 = $("nextBtn"); if (nb2) { nb2.classList.remove("hidden"); nb2.textContent = idx >= qs.length - 1 ? "結果を見る" : "次の問題へ"; }
@@ -1564,7 +1834,7 @@ function runQuiz(root, opts){
       idx++; if (idx >= qs.length) finish(false); else render();
     });
     var qb2 = $("quitBtn");
-    if (qb2) qb2.addEventListener("click", function(){ stopTimers(); root.innerHTML = ""; if (opts.onQuit) opts.onQuit(); });
+    if (qb2) qb2.addEventListener("click", function(){ stopTimers(); document.body.classList.remove("quiz-active"); root.innerHTML = ""; if (opts.onQuit) opts.onQuit(); });
   }
 
   function submitAnswer(){
@@ -1585,7 +1855,12 @@ function runQuiz(root, opts){
     }
     var sec = (Date.now() - qStartedAt) / 1000;
     results.push({ qid: q.id, category: q.category, section: q.section, chosen: chosen, correct: ok, sec: sec });
+    var gainedXP = 0;
+    if (ok) { combo++; if (combo > maxCombo) maxCombo = combo; gainedXP = xpGainForCombo(combo); sessionXP += gainedXP; }
+    else combo = 0;
     if (instantAdvance) {
+      /* 復習は即時遷移でも正解の手応えを出す（試験・実力テストでは派手な演出を出さない） */
+      if (ok && opts.mode === "review") { showPraise(pickPraise() + " +" + gainedXP + " XP"); launchConfetti(12); }
       /* 次の問題が表示された直後の誤タップを防ぐため、短時間だけ入力を受け付けない */
       inputLockUntil = Date.now() + 400;
       idx++; if (idx >= qs.length) finish(false); else render();
@@ -1607,22 +1882,32 @@ function runQuiz(root, opts){
     var ab = $("answerBtn"); if (ab) ab.classList.add("hidden");
     var skb = $("skipBtn"); if (skb) skb.classList.add("hidden");
     var nb = $("nextBtn"); if (nb) { nb.classList.remove("hidden"); nb.textContent = idx >= qs.length - 1 ? "結果を見る" : "次の問題へ"; }
+    var cbx = root.querySelector("#choicesBox"); if (cbx) cbx.classList.add("compact");
+    foldQuestionText();
     $("explainBox").innerHTML = explanationHTML(q, ok);
     if (opts.mode === "miss" && ok) $("explainBox").innerHTML += '<div class="notice ok" style="margin-top:10px"><b>ミス集から消えたよ</b>　正解できたので、この問題はミス集から外れたよ。</div>';
+    if (ok && isCelebrationMode) {
+      root.querySelectorAll(".choice.correct").forEach(function(c){ c.classList.add("bounce"); });
+      var taiB = root.querySelector("#textAnswerInput"); if (taiB) taiB.classList.add("bounce");
+      $("explainBox").innerHTML += '<div class="encourage">' + esc(pickPraise()) + " +" + gainedXP + " XP" + (combo >= 2 ? "　" + combo + "コンボ！" : "") + "</div>";
+      launchConfetti(16);
+    }
     bindFormulaButtons($("explainBox"));
     if (q15Int) clearInterval(q15Int);
   }
 
   function finish(timeUp){
     stopTimers();
+    document.body.classList.remove("quiz-active");
     var totalSec = elapsedTotal();
     var correct = results.filter(function(r){ return r.correct; }).length;
     var avg = results.length ? results.reduce(function(s,r){ return s + r.sec; }, 0) / results.length : 0;
-    var summary = { results: results, answered: results.length, correct: correct, totalSec: totalSec, avgSec: avg, timeUp: !!timeUp };
+    var summary = { results: results, answered: results.length, correct: correct, totalSec: totalSec, avgSec: avg, timeUp: !!timeUp, xpEarned: sessionXP, maxCombo: maxCombo };
     if (opts.onFinish) opts.onFinish(summary);
   }
 
   if (!qs.length) { root.innerHTML = '<div class="notice"><b>問題がありません：</b>この分野の問題は、問題バンクの統合後に使えるようになります。</div>'; return; }
+  document.body.classList.add("quiz-active");
   render();
 }
 
@@ -1721,6 +2006,9 @@ function finishPlacement(nonSum){
   var h = '<div class="card"><h2>実力テスト結果</h2>';
   h += '<div class="result-big">' + totalCorrect + ' <span style="font-size:1.1rem">/ ' + details.length + ' 問正解</span></div>';
   h += '<p class="small muted" style="text-align:center;margin:4px 0 0">1問あたり平均 ' + avgSec + '秒／未解答 ' + skN + '問</p>';
+  var pXP = xpForDetails(langSum.results).xp + xpForDetails(nonSum.results).xp;
+  var pTot = totalXPForAttempts(myAttempts()); var pLv = levelFromXP(pTot);
+  h += '<p class="small" style="text-align:center;margin:4px 0 0">今回 <b>+' + pXP + ' XP</b> ／ Lv.' + pLv.level + '（累計 ' + pTot + ' XP）</p>';
   h += "<h3>セクション別</h3>";
   ["言語", "非言語"].forEach(function(sec){
     var s = sections[sec] || { correct: 0, total: 0 };
@@ -1999,6 +2287,11 @@ return ' <span class="small ' + (good? "delta-up": "delta-dn") + '">（前回 ' 
 }
 var h = "<h2>" + esc(o.title) + "</h2>";
 h += '<div class="result-big">' + o.correct + ' <span style="font-size:1.1rem">/ ' + o.answered + ' 問正解</span></div>';
+var lastAttSR = atts.length ? atts[atts.length - 1] : null;
+if (lastAttSR) {
+var axpSR = xpForAttempt(lastAttSR), totSR = totalXPForAttempts(atts), lvSR = levelFromXP(totSR), lvBSR = levelFromXP(Math.max(0, totSR - axpSR));
+h += '<p class="small" style="text-align:center;margin:6px 0 0">今回 <b>+' + axpSR + ' XP</b> ／ Lv.' + lvSR.level + '（累計 ' + totSR + ' XP）' + (lvSR.level > lvBSR.level ? ' <b style="color:var(--amber)">レベルアップ！</b>' : "") + "</p>";
+}
 h += '<div class="stat-row" style="margin-top:12px">' +
 '<div class="stat-box"><b>' + o.answered + '</b><span>解答数' + (prev? "": "") + "</span></div>" +
 '<div class="stat-box"><b>' + o.correct + '</b><span>正答数</span></div>' +
@@ -2200,7 +2493,15 @@ totalSkip += attSkipped(a);
 });
 var avgSec = totalA? secSum/totalA: 0;
 var rate = totalA? Math.round(totalC/totalA*100): 0;
-var h = '<div class="stat-row"><div class="stat-box"><b>' + rate + '%</b><span>正答率</span></div>' +
+var gXP = totalXPForAttempts(atts), gLv = levelFromXP(gXP), gStreak = streakForAttempts(atts), gMaxCombo = 0;
+atts.forEach(function(a){ var mc = xpForDetails(a.details || []).maxCombo; if (mc > gMaxCombo) gMaxCombo = mc; });
+var h = '<div class="card game-card"><div class="game-top"><div class="level-badge"><span>LEVEL</span><b>' + gLv.level + '</b></div>' +
+'<div class="grow"><div class="row wrap" style="gap:6px"><b style="font-size:.95rem">あと ' + gLv.toNext + ' XP で Lv.' + (gLv.level + 1) + '</b>' +
+(gStreak > 0 ? '<span class="streak-chip">' + gStreak + '日連続で学習中</span>' : "") +
+(gMaxCombo >= 2 ? '<span class="combo-badge">最高 ' + gMaxCombo + 'コンボ</span>' : "") + '</div>' +
+'<div class="xp-track"><div class="xp-fill" style="width:' + gLv.pct + '%"></div></div>' +
+'<p class="tiny muted" style="margin:4px 0 0">累計 ' + gXP + ' XP ／ 正解 ' + totalC + '問</p></div></div></div>';
+h += '<div class="stat-row"><div class="stat-box"><b>' + rate + '%</b><span>正答率</span></div>' +
 '<div class="stat-box"><b>' + totalA + '</b><span>解答数</span></div>' +
 '<div class="stat-box"><b>' + (Math.round(avgSec*10)/10) + '</b><span>平均秒数/問</span></div></div>';
 h += '<div class="stat-row"><div class="stat-box"><b>' + Object.keys(store.studyDays).length + '</b><span>学習日数</span></div>' +
