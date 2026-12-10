@@ -1523,7 +1523,7 @@ function renderHome(){
       var gst = gameStateFor(gs.id);
       if (achievedNow && gst.missionDay !== jstTodayStr()) {
         gst.missionDay = jstTodayStr(); save();
-        showCelebration("今日のミッション達成！", "今日の目標をクリアしたよ。おつかれさま！", true);
+        showCelebration("今日のミッション達成！", "今日の目標をクリアしたよ。", true);
       }
     }
   }
@@ -2052,7 +2052,7 @@ function renderQuotaCard(){
     var reviewMins = reviewRemain ? Math.max(1, Math.round(reviewRemain * info.avgSec / 60)) : 0;
     var reviewLine = '<p style="margin:0;font-size:1.05rem">復習<b style="font-size:1.6rem;margin:0 .35em">' + reviewTotal + '</b>問（あと<b>' + reviewRemain + '</b>問・約' + reviewMins + '分）</p>';
     if (remainToday <= 0) {
-      h += '<div class="notice ok" style="margin:0 0 4px"><b>今日のミッション達成！</b>新規 ' + info.todayDone + '問を解きました。おつかれさま。</div>';
+      h += '<div class="notice ok" style="margin:0 0 4px"><b>今日のミッション達成！</b>新規 ' + info.todayDone + '問を解きました。</div>';
       h += reviewLine;
     } else {
       var mins = Math.max(1, Math.round(remainToday * info.avgSec / 60));
