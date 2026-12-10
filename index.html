@@ -56,6 +56,7 @@
       .brand{ font-family:"Zen Maru Gothic",sans-serif; font-weight:900; font-size:1.15rem; letter-spacing:.02em; }
       button.brand{ background:none; border:none; padding:0; color:var(--ink); text-align:left; }
       .brand small{ display:block; font-family:"Noto Sans JP",sans-serif; font-weight:500; font-size:.68rem; color:var(--muted); letter-spacing:.04em; }
+      .brand-days{ font-size:.78rem; font-weight:700; color:var(--blue); white-space:nowrap; background:none; border:none; padding:4px 2px; cursor:pointer; }
       .topbar .spacer{ flex:1; }
       .sync-dot{ display:inline-flex; align-items:center; gap:6px; font-size:.72rem; color:var(--muted); }
       .sync-dot i{ width:9px; height:9px; border-radius:50%; background:var(--amber); display:inline-block; flex:none; }
@@ -76,8 +77,8 @@
       .card h2{ font-size:1.05rem; margin:0 0 8px; font-weight:900; }
       .card.rec-card{ padding:12px 16px; }
       .card.rec-card h2{ margin-bottom:2px; }
-      .rec-row{ display:flex; align-items:center; justify-content:space-between; gap:12px; padding:7px 0; }
-      .rec-row .rec-title{ font-weight:900; flex:1; min-width:0; line-height:1.35; }
+      .rec-row{ display:flex; align-items:center; justify-content:flex-start; gap:10px; padding:7px 0; flex-wrap:wrap; }
+      .rec-row .rec-title{ font-weight:700; font-size:1rem; min-width:0; line-height:1.35; }
       .rec-row .btn{ flex:none; margin:0; white-space:nowrap; }
       .card h3{ font-size:.95rem; margin:14px 0 6px; font-weight:700; }
       .muted{ color:var(--muted); } .small{ font-size:.82rem; } .tiny{ font-size:.72rem; }
@@ -256,6 +257,7 @@
     <header class="topbar">
       <div class="topbar-in">
         <button class="brand" id="brandTitle" type="button">SPI対策</button>
+        <button class="brand-days" id="brandDays" type="button" aria-label="受験日を変更"></button>
         <div class="spacer"></div>
         <button class="who-chip" id="whoChip" type="button">名前を選ぶ</button>
       </div>
@@ -263,11 +265,6 @@
 
     <main>
       <section class="view" id="view-home">
-        <button class="count-card" id="countCard" type="button">
-          <span class="count-main" id="countMain"></span>
-          <span class="count-sub" id="countSub"></span>
-        </button>
-
         <div class="axis-banner" id="pointBanner" role="button" tabindex="0" aria-label="SPIのポイント（タップで次のポイントへ）">
           <div class="k">SPIのポイント</div>
           <div class="point-rot" id="pointRot">
@@ -823,7 +820,6 @@ function migrateReviewSchedule(){
 
 /* ================= 受験日カウントダウン ================= */
 var EXAM_DATE_DEFAULT = "2027-01-11";
-var EXAM_PERIOD_START = "2026-12-18";
 function jstTodayStr(){
   var d = new Date();
   var j = new Date(d.getTime() + (d.getTimezoneOffset() + 540) * 60000);
@@ -840,17 +836,14 @@ function myExamDate(){
   return EXAM_DATE_DEFAULT;
 }
 function renderCountdown(){
-  var main = $("countMain"), sub = $("countSub");
-  if (!main || !sub) return;
+  var bd = $("brandDays");
+  if (!bd) return;
   var today = jstTodayStr();
   var target = myExamDate();
   var d = dayDiffStr(today, target);
-  if (d > 0) main.innerHTML = "受験日まであと <b>" + d + "</b> 日";
-  else if (d === 0) main.innerHTML = "今日が受験日です";
-  else main.innerHTML = "受験日は過ぎました";
-  var s = "";
-  if (today >= EXAM_PERIOD_START && today <= EXAM_DATE_DEFAULT) s = "受験期間中です";
-  sub.textContent = s;
+  if (d > 0) { bd.textContent = "受験日まであと" + d + "日"; bd.style.display = ""; }
+  else if (d === 0) { bd.textContent = "今日が受験日です"; bd.style.display = ""; }
+  else { bd.textContent = ""; bd.style.display = "none"; }
 }
 
 /* ================= 実力テスト結果・1日のミッション計算 ================= */
@@ -956,7 +949,7 @@ function renderHome(){
   renderQuotaCard();
   renderSync();
 }
-$("countCard").addEventListener("click", function(){
+$("brandDays").addEventListener("click", function(){
   if (!requireName()) return;
   $("examDateInput").value = myExamDate();
   $("examDateModal").classList.add("open");
@@ -1425,6 +1418,14 @@ function renderPlacementCard(){
   var b = $("plStartBtn");
   if (b) b.addEventListener("click", startPlacement);
 }
+function todayReviewDone(){
+  var today = jstTodayStr(), n = 0;
+  myAttempts().forEach(function(a){
+    if (a.mode !== "復習") return;
+    if (a.date && jstDateOf(a.date) === today) n += a.totalAnswered || 0;
+  });
+  return n;
+}
 function renderQuotaCard(){
   var el = $("quotaCard"); if (!el) return;
   if (!currentStudent()) { el.innerHTML = ""; return; }
@@ -1442,10 +1443,12 @@ function renderQuotaCard(){
     var remainToday = Math.max(0, info.quota - info.todayDone);
     if (remainToday <= 0) {
       h += '<div class="notice ok" style="margin:0 0 4px"><b>今日のミッション達成！</b>新規 ' + info.todayDone + '問を解きました。おつかれさま。</div>';
+      h += '<p class="small muted" style="margin:4px 0 0">今日解いた復習問題：' + todayReviewDone() + '問</p>';
     } else {
       var mins = Math.max(1, Math.round(remainToday * info.avgSec / 60));
       h += '<p style="margin:0;font-size:1.05rem">新規<b style="font-size:1.6rem">' + info.quota + '</b>問（あと<b>' + remainToday + '</b>問・約' + mins + '分）</p>';
       h += '<p class="small muted" style="margin:4px 0 0">今日解いた新規問題：' + info.todayDone + '問</p>';
+      h += '<p class="small muted" style="margin:4px 0 0">今日解いた復習問題：' + todayReviewDone() + '問</p>';
     }
     h += bar;
     h += '<p class="small" style="margin:10px 0 0">今日の復習：' + reviewDueCount() + '問</p>';
