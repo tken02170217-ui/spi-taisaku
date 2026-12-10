@@ -68,6 +68,7 @@
       main{ max-width:760px; margin:0 auto; padding:18px 16px 8px; }
       .view{ display:none; }
       .view.active{ display:block; }
+      #view-home.testing > *:not(#placementRoot){ display:none !important; }
       h1.page-title{ font-size:1.45rem; margin:2px 0 4px; font-weight:900; }
       .lead{ color:var(--muted); font-size:.92rem; margin:0 0 16px; }
 
@@ -278,12 +279,14 @@
         </div>
 
         <div class="card">
-          <h2>使い方</h2>
+          <h2>このアプリの使い方</h2>
           <ol style="margin:6px 0 0 1.2em; padding:0" class="small">
             <li>右上のボタンから自分の名前を選ぶ（初回だけ）</li>
+            <li><span style="display:block">まず実力テストで自分の実力を測ろう。</span><span style="display:block">言語・非言語20分ずつ、制限時間は２０分。</span>1問ごとの時間制限はありません。</li>
+            <li><span style="display:block">今日のノルマは受験日から逆算した1日の目安です。</span>ノルマを終えたらその日は完了</li>
             <li>演習で分野ごとに解き方を覚える</li>
             <li>間違えた問題は復習タブで間隔をあけて解き直す（忘却曲線に沿って復習できます）</li>
-            <li>本番タブでフル模試・30分チャレンジに挑戦。解いた結果は成績タブでふり返れる</li>
+            <li><span style="display:block">本番タブでフル模試・30分チャレンジに挑戦。</span>解いた結果は成績タブでふり返れる</li>
           </ol>
         </div>
 
@@ -292,6 +295,10 @@
           <span class="count-sub" id="countSub"></span>
           <span class="count-hint">タップで受験日を変更</span>
         </button>
+
+        <div id="placementRoot"></div>
+        <div id="placementCard"></div>
+        <div id="quotaCard"></div>
 
         <div class="stat-row">
           <div class="stat-box"><b id="stTodayReview">0</b><span>今日の復習</span></div>
@@ -743,6 +750,8 @@ function recordAttempt(attempt){
   attempt.reviewRemaining = reviewRemaining();
   attempt.reviewDue = reviewDueCount();
   store.attempts.push(attempt);
+  var qsnap = quotaSnapshot();
+  if (qsnap) attempt.quota = qsnap;
   markStudyDay();
   save();
   queueAndSend(JSON.parse(JSON.stringify(attempt)));
@@ -829,6 +838,61 @@ function renderCountdown(){
   sub.textContent = s;
 }
 
+/* ================= 実力テスト結果・1日のノルマ計算 ================= */
+function jstDateOf(iso){
+  var d = new Date(iso); if (isNaN(d.getTime())) return "";
+  var j = new Date(d.getTime() + (d.getTimezoneOffset() + 540) * 60000);
+  return j.getFullYear() + "-" + String(j.getMonth() + 1).padStart(2, "0") + "-" + String(j.getDate()).padStart(2, "0");
+}
+function latestPlacementFrom(atts){
+  for (var i = atts.length - 1; i >= 0; i--) if (atts[i].mode === "実力テスト") return atts[i];
+  return null;
+}
+/* ノルマ計算：目標総量 ＝ 全問1周 ＋ 苦手分野（最新の実力テストで正答率60%未満）の2周目。
+   進捗は「必要回数まで解いた回数」で数える（苦手分野は2回解いて初めて2周目完了）。
+   計算日数 ＝ 受験日 − 今日（受験日当日を含めず、前日までに終わる計算）。 */
+function quotaInfoFor(atts, examDateStr){
+  var total = bank.questions.length;
+  if (!total) return null;
+  var pl = latestPlacementFrom(atts);
+  var weakSet = {};
+  (pl && pl.weakCats ? pl.weakCats : []).forEach(function(c){ weakSet[c] = true; });
+  var need = {}, totalGoal = 0;
+  bank.questions.forEach(function(q){
+    var n = weakSet[q.category] ? 2 : 1;
+    need[q.id] = n; totalGoal += n;
+  });
+  var counts = {}, done = 0, todayDone = 0, today = jstTodayStr();
+  atts.forEach(function(a){
+    var aDay = a.date ? jstDateOf(a.date) : "";
+    (a.details || []).forEach(function(d){
+      if (d.skipped) return;
+      var nd = need[d.qid]; if (!nd) return;
+      var before = counts[d.qid] || 0;
+      if (before < nd) { done++; if (aDay === today) todayDone++; }
+      counts[d.qid] = before + 1;
+    });
+  });
+  var remaining = totalGoal - done;
+  var days = dayDiffStr(today, examDateStr);
+  var quota = days >= 1 ? Math.ceil(remaining / Math.max(1, days)) : null;
+  var avgSec = 0;
+  if (pl && pl.avgSec) avgSec = pl.avgSec;
+  else {
+    var recent = atts.slice(-5), ta = 0, tw = 0;
+    recent.forEach(function(a){ ta += a.totalAnswered || 0; tw += (a.avgSec || 0) * (a.totalAnswered || 0); });
+    avgSec = ta ? tw / ta : 60;
+  }
+  return { totalGoal: totalGoal, done: done, remaining: remaining, days: days, quota: quota,
+    todayDone: todayDone, avgSec: avgSec, hasPlacement: !!pl, weakCats: pl && pl.weakCats ? pl.weakCats : [] };
+}
+function quotaSnapshot(){
+  var info = quotaInfoFor(myAttempts(), myExamDate());
+  if (!info) return null;
+  return { goal: info.totalGoal, done: info.done, remaining: info.remaining, days: info.days,
+    quota: info.quota, todayDone: info.todayDone, hasPlacement: info.hasPlacement };
+}
+
 /* ================= ホーム ================= */
 function renderBankNotice(){
   /* 問題データに関する表示は学生向け画面に出さない（表示要素は置かない） */
@@ -873,6 +937,8 @@ function renderHome(){
       else if (r.act && r.act.indexOf("cat:")===0) { goTab("practice"); startPractice(r.act.slice(4)); }
     });
   });
+  renderPlacementCard();
+  renderQuotaCard();
   renderSync();
 }
 $("countCard").addEventListener("click", function(){
@@ -885,14 +951,14 @@ $("examDateSaveBtn").addEventListener("click", function(){
   if (!v) { toast("日付を選んでね"); return; }
   var s = currentStudent(); if (!s) return;
   if (!store.examDates) store.examDates = {};
-  store.examDates[s.id] = v; save(); renderCountdown();
+  store.examDates[s.id] = v; save(); renderCountdown(); renderQuotaCard();
   $("examDateModal").classList.remove("open");
   toast("受験日を " + fmtDateJp(v) + " に設定したよ");
 });
 $("examDateResetBtn").addEventListener("click", function(){
   var s = currentStudent();
   if (s && store.examDates) { delete store.examDates[s.id]; save(); }
-  renderCountdown();
+  renderCountdown(); renderQuotaCard();
   $("examDateModal").classList.remove("open");
   toast("受験日を初期値（1月11日）に戻したよ");
 });
@@ -999,7 +1065,7 @@ function runQuiz(root, opts){
     }
     h += "</div>";
     if (remain !== null) { var pct = Math.max(0, 100 - elapsedTotal()/remain*100); h += '<div class="time-track"><div class="time-fill' + (pct<20?" low":"") + '" style="width:' + pct + '%"></div></div>'; }
-    h += '<div class="q15"><div class="lbl"><span>1問の目安 ' + Q15_SEC + '秒</span><span class="q15sec">0.0秒</span></div><div class="q15-track"><div class="q15-fill"></div></div></div>';
+    if (!opts.hideQ15) h += '<div class="q15"><div class="lbl"><span>1問の目安 ' + Q15_SEC + '秒</span><span class="q15sec">0.0秒</span></div><div class="q15-track"><div class="q15-fill"></div></div></div>';
     return h + "</div>";
   }
 
@@ -1040,7 +1106,7 @@ function runQuiz(root, opts){
     h += "</div>";
     h += '<div id="explainBox"></div>';
     h += '<div class="row wrap" style="margin-top:14px">';
-    if (opts.mode === "exam") {
+    if (opts.mode === "exam" || opts.mode === "placement") {
       h += '<button class="btn grow" type="button" id="nextBtn" disabled>回答して次へ</button>';
       h += '<button class="btn sub" type="button" id="postponeBtn">後回し</button>';
       h += '<button class="btn sub" type="button" id="skipBtn">捨てる</button>';
@@ -1059,10 +1125,11 @@ function runQuiz(root, opts){
     q15Int = setInterval(function(){
       var el = (Date.now() - qStartedAt) / 1000;
       var fill = root.querySelector(".q15-fill"), sec = root.querySelector(".q15sec");
-      if (!fill) { clearInterval(q15Int); return; }
-      fill.style.width = Math.min(100, el / Q15_SEC * 100) + "%";
-      fill.classList.toggle("over", el >= Q15_SEC);
-      if (sec) sec.textContent = el.toFixed(1) + "秒" + (el >= Q15_SEC ? "（目安超過：次を考えよう）" : "");
+      if (fill) {
+        fill.style.width = Math.min(100, el / Q15_SEC * 100) + "%";
+        fill.classList.toggle("over", el >= Q15_SEC);
+        if (sec) sec.textContent = el.toFixed(1) + "秒" + (el >= Q15_SEC ? "（目安超過：次を考えよう）" : "");
+      }
       if (remain !== null) {
         var nums = root.querySelector(".hud .nums");
         if (nums) { /* 軽量更新：残り時間表示だけ差し替え */
@@ -1085,7 +1152,7 @@ function runQuiz(root, opts){
       var ready = isInputQ(q) ? state.textVal.trim().length > 0
         : isMultiQ(q) ? Object.keys(state.selectedSet).some(function(k){ return state.selectedSet[k]; })
         : state.selected !== null;
-      var btn = root.querySelector(opts.mode === "exam" ? "#nextBtn" : "#answerBtn");
+      var btn = root.querySelector((opts.mode === "exam" || opts.mode === "placement") ? "#nextBtn" : "#answerBtn");
       if (btn) btn.disabled = !ready;
     }
     root.querySelectorAll(".choice").forEach(function(el){
@@ -1107,7 +1174,7 @@ function runQuiz(root, opts){
     var tai = root.querySelector("#textAnswerInput");
     if (tai) {
       tai.addEventListener("input", function(){ state.textVal = tai.value; refreshAnswerBtn(); });
-      tai.addEventListener("keydown", function(e){ if (e.key === "Enter") { var b = root.querySelector(opts.mode === "exam" ? "#nextBtn" : "#answerBtn"); if (b && !b.disabled) b.click(); } });
+      tai.addEventListener("keydown", function(e){ if (e.key === "Enter") { var b = root.querySelector((opts.mode === "exam" || opts.mode === "placement") ? "#nextBtn" : "#answerBtn"); if (b && !b.disabled) b.click(); } });
     }
     root.querySelectorAll("[data-elim]").forEach(function(b){
       b.addEventListener("click", function(e){
@@ -1129,7 +1196,7 @@ function runQuiz(root, opts){
     if (answerBtn) answerBtn.addEventListener("click", function(){ submitAnswer(false); });
     var nextBtn = $("nextBtn");
     if (nextBtn) nextBtn.addEventListener("click", function(){
-      if (opts.mode === "exam") { submitAnswer(false); }
+      if (opts.mode === "exam" || opts.mode === "placement") { submitAnswer(false); }
       else { idx++; if (idx >= qs.length) finish(false); else render(); }
     });
     var pp = $("postponeBtn");
@@ -1173,7 +1240,7 @@ function runQuiz(root, opts){
     }
     var sec = (Date.now() - qStartedAt) / 1000;
     results.push({ qid: q.id, category: q.category, section: q.section, chosen: chosen, correct: ok, sec: sec });
-    if (opts.mode === "exam") {
+    if (opts.mode === "exam" || opts.mode === "placement") {
       idx++; if (idx >= qs.length) finish(false); else render();
       return;
     }
@@ -1209,6 +1276,169 @@ function runQuiz(root, opts){
 
   if (!qs.length) { root.innerHTML = '<div class="notice"><b>問題がありません：</b>この分野の問題は、問題バンクの統合後に使えるようになります。</div>'; return; }
   render();
+}
+
+/* ================= 実力テスト =================
+   言語20分→非言語20分、各20問。1問ごとの時間制限・15秒バーなし。
+   出題は分野別演習の問題（模試以外・例題以外）から分野均等に抽出する。 */
+var PLACEMENT_MIN = 20;
+var PLACEMENT_N = 20;
+function pickPlacementQuestions(section){
+  var pool = bank.questions.filter(function(q){ return q.section === section && !q.mock && !q.isExample; });
+  var byCat = {};
+  pool.forEach(function(q){ (byCat[q.category] = byCat[q.category] || []).push(q); });
+  var cats = Object.keys(byCat);
+  cats.forEach(function(c){ byCat[c] = shuffle(byCat[c]); });
+  var picked = [], round = 0, progressed = true;
+  while (picked.length < PLACEMENT_N && progressed) {
+    progressed = false;
+    for (var i = 0; i < cats.length && picked.length < PLACEMENT_N; i++) {
+      if (round < byCat[cats[i]].length) { picked.push(byCat[cats[i]][round]); progressed = true; }
+    }
+    round++;
+  }
+  return shuffle(picked);
+}
+var placementRun = null;
+function endPlacementView(){
+  placementRun = null;
+  $("placementRoot").innerHTML = "";
+  $("view-home").classList.remove("testing");
+  renderHome();
+}
+function startPlacement(){
+  if (!requireName()) return;
+  if (!bank.questions.length) { toast("問題データを読み込み中です。少し待ってね"); return; }
+  var lq = pickPlacementQuestions("言語");
+  var nq = pickPlacementQuestions("非言語");
+  if (lq.length < PLACEMENT_N || nq.length < PLACEMENT_N) { toast("実力テスト用の問題が不足しています"); return; }
+  placementRun = { lq: lq, nq: nq, langSum: null };
+  $("view-home").classList.add("testing");
+  var root = $("placementRoot");
+  root.innerHTML = '<div class="card"><h2>実力テスト</h2>' +
+    '<p class="small" style="margin-top:0">言語（20分・20問）→ 非言語（20分・20問）の順に解きます。<b>1問ごとの時間制限はありません</b>。制限時間はセクションごとに20分で、時間切れになるとそのセクションは終了し、未解答の問題は未解答として次へ進みます。</p>' +
+    '<p class="small muted">分野が偏らないよう各分野から均等に出題します。分からない問題は「捨てる」か「後回し」で進んでOK。結果から分野ごとの正答率と苦手分野が分かり、1日のノルマに反映されます。</p>' +
+    '<button class="btn block" type="button" id="plGo">言語セクションをスタート</button>' +
+    '<button class="btn sub block" type="button" id="plCancel" style="margin-top:10px">やめる</button></div>';
+  window.scrollTo(0, 0);
+  $("plCancel").addEventListener("click", endPlacementView);
+  $("plGo").addEventListener("click", function(){
+    runQuiz(root, { title: "実力テスト：言語", mode: "placement", hideQ15: true, questions: placementRun.lq.slice(), timeLimitSec: PLACEMENT_MIN * 60,
+      onQuit: function(){ endPlacementView(); toast("実力テストを中断したよ"); },
+      onFinish: function(sum){
+        placementRun.langSum = sum;
+        root.innerHTML = '<div class="card" style="text-align:center"><h2>言語セクション終了</h2><p>解答 ' + (sum.answered - countSkipped(sum.results)) + '問／正解 ' + sum.correct + '問。少し息を整えて、非言語へ。</p><button class="btn block" type="button" id="plToNon">非言語セクションへ</button></div>';
+        window.scrollTo(0, 0);
+        $("plToNon").addEventListener("click", function(){
+          runQuiz(root, { title: "実力テスト：非言語", mode: "placement", hideQ15: true, questions: placementRun.nq.slice(), timeLimitSec: PLACEMENT_MIN * 60,
+            onQuit: function(){ endPlacementView(); toast("実力テストを中断したよ"); },
+            onFinish: function(sum2){ finishPlacement(sum2); } });
+        });
+      } });
+  });
+}
+function placementFullResults(qs, results){
+  return qs.map(function(q){
+    for (var i = 0; i < results.length; i++) if (results[i].qid === q.id) return results[i];
+    return { qid: q.id, category: q.category, section: q.section, chosen: -1, correct: false, sec: 0, skipped: true };
+  });
+}
+function finishPlacement(nonSum){
+  var root = $("placementRoot");
+  var langSum = placementRun.langSum;
+  var details = placementFullResults(placementRun.lq, langSum.results).concat(placementFullResults(placementRun.nq, nonSum.results));
+  var perCat = {}, sections = {}, secSum = 0, ansCount = 0;
+  details.forEach(function(d){
+    if (!perCat[d.category]) perCat[d.category] = { c: 0, t: 0 };
+    perCat[d.category].t++; if (d.correct) perCat[d.category].c++;
+    if (!sections[d.section]) sections[d.section] = { answered: 0, correct: 0, total: 0 };
+    sections[d.section].total++; if (d.correct) sections[d.section].correct++;
+    if (!d.skipped) { sections[d.section].answered++; secSum += d.sec; ansCount++; }
+  });
+  var weakCats = Object.keys(perCat).filter(function(c){ return perCat[c].t > 0 && perCat[c].c / perCat[c].t < 0.6; });
+  var avgSec = ansCount ? Math.round(secSum / ansCount * 10) / 10 : 0;
+  var totalCorrect = details.filter(function(d){ return d.correct; }).length;
+  var skN = countSkipped(details);
+  details.forEach(function(r){ if (!r.correct) registerWrong(r.qid); });
+  recordAttempt({ mode: "実力テスト", label: "言語・非言語", totalAnswered: ansCount, totalCorrect: totalCorrect, totalSkipped: skN,
+    avgSec: avgSec, totalSec: Math.round(langSum.totalSec + nonSum.totalSec), details: details, sections: sections, perCat: perCat, weakCats: weakCats });
+  placementRun = null;
+  var h = '<div class="card"><h2>実力テスト結果</h2>';
+  h += '<div class="result-big">' + totalCorrect + ' <span style="font-size:1.1rem">/ ' + details.length + ' 問正解</span></div>';
+  h += '<p class="small muted" style="text-align:center;margin:4px 0 0">1問あたり平均 ' + avgSec + '秒／未解答 ' + skN + '問</p>';
+  h += "<h3>セクション別</h3>";
+  ["言語", "非言語"].forEach(function(sec){
+    var s = sections[sec] || { correct: 0, total: 0 };
+    var r = s.total ? Math.round(s.correct / s.total * 100) : 0;
+    h += '<div class="bar-row"><span>' + sec + '</span><div class="bar-track"><div class="bar-fill' + (r >= 60 ? " good" : " bad") + '" style="width:' + r + '%"></div></div><span>' + r + '%</span></div>';
+    h += '<p class="tiny muted" style="margin:-2px 0 8px">' + s.correct + " / " + s.total + "問正解</p>";
+  });
+  h += "<h3>分野別</h3>";
+  var cats = Object.keys(perCat).sort(function(a, b){ return (perCat[a].c / perCat[a].t) - (perCat[b].c / perCat[b].t); });
+  cats.forEach(function(c){
+    var p = perCat[c], r = Math.round(p.c / p.t * 100);
+    var weak = weakCats.indexOf(c) >= 0;
+    h += '<div class="bar-row"><span>' + esc(c) + (weak ? ' <span class="chip red">苦手</span>' : "") + '</span><div class="bar-track"><div class="bar-fill' + (weak ? " bad" : (r >= 70 ? " good" : "")) + '" style="width:' + r + '%"></div></div><span>' + r + '%</span></div>';
+  });
+  if (weakCats.length) h += '<div class="notice" style="margin-top:12px"><b>苦手分野（正答率60%未満）：</b>' + weakCats.map(esc).join("、") + '<br><span class="small">この分野は1日のノルマに2周目として組み込まれました。</span></div>';
+  else h += '<div class="notice ok" style="margin-top:12px"><b>苦手分野はありませんでした。</b><br><span class="small">全分野60%以上です。ノルマは全問題1周で計算します。</span></div>';
+  h += '<button class="btn block" type="button" id="plDone" style="margin-top:6px">ホームに戻る</button></div>';
+  root.innerHTML = h;
+  window.scrollTo(0, 0);
+  $("plDone").addEventListener("click", endPlacementView);
+  updateReviewBadge();
+}
+
+/* ================= ホーム：実力テスト／ノルマのカード ================= */
+function renderPlacementCard(){
+  var el = $("placementCard"); if (!el) return;
+  var pl = currentStudent() ? latestPlacementFrom(myAttempts()) : null;
+  if (!pl) {
+    el.innerHTML = '<div class="card"><h2>実力テスト</h2>' +
+      '<p class="small" style="margin:0 0 12px"><b>まず実力テストを受けよう。</b>言語・非言語を20分ずつ解いて分野ごとの実力を測ると、苦手分野が分かり、1日のノルマに2周目として反映されるよ。1問ごとの時間制限はありません。</p>' +
+      '<button class="btn block" type="button" id="plStartBtn">実力テストを受ける</button></div>';
+  } else {
+    var secs = pl.sections || {};
+    function rt(sec){ var x = secs[sec]; if (!x) return "—"; var t = x.total || x.answered || 0; return t ? Math.round(x.correct / t * 100) + "%" : "—"; }
+    var h = '<div class="card"><h2>実力テスト結果（' + fmtDate(pl.date) + '）</h2>';
+    h += '<div class="row wrap" style="gap:8px"><span class="chip">言語 ' + rt("言語") + '</span><span class="chip">非言語 ' + rt("非言語") + '</span><span class="chip grey">平均 ' + (pl.avgSec || 0) + '秒/問</span></div>';
+    if (pl.weakCats && pl.weakCats.length) h += '<p class="small" style="margin:10px 0 0">苦手分野：' + pl.weakCats.map(esc).join("、") + '<br><span class="muted">ノルマにはこの分野の2周目が含まれています。</span></p>';
+    else h += '<p class="small muted" style="margin:10px 0 0">苦手分野（正答率60%未満）はありませんでした。</p>';
+    h += '<button class="btn sub block" type="button" id="plStartBtn" style="margin-top:12px">もう一度測る</button></div>';
+    el.innerHTML = h;
+  }
+  var b = $("plStartBtn");
+  if (b) b.addEventListener("click", startPlacement);
+}
+function renderQuotaCard(){
+  var el = $("quotaCard"); if (!el) return;
+  if (!currentStudent()) { el.innerHTML = ""; return; }
+  var info = quotaInfoFor(myAttempts(), myExamDate());
+  if (!info) { el.innerHTML = '<div class="card"><h2>今日のノルマ</h2><p class="small muted" style="margin:0">問題データを読み込み中…</p></div>'; return; }
+  var pct = info.totalGoal ? Math.round(info.done / info.totalGoal * 100) : 0;
+  var bar = '<div class="bar-track" style="margin-top:10px"><div class="bar-fill" style="width:' + pct + '%"></div></div>' +
+    '<p class="tiny muted" style="margin:4px 0 0">全体の進捗：' + info.done + " / " + info.totalGoal + "問（" + pct + "%）　残り " + info.remaining + "問</p>";
+  var h = '<div class="card"><h2>今日のノルマ</h2>';
+  if (info.days <= 0) {
+    h += '<p class="small" style="margin:0">受験日当日か、受験日を過ぎています。ノルマは受験日前日までの計算で終了しました。</p>' + bar;
+  } else if (info.remaining <= 0) {
+    h += '<div class="notice ok" style="margin:0"><b>目標の全問題を解き終えました！</b></div>' + bar;
+  } else {
+    var remainToday = Math.max(0, info.quota - info.todayDone);
+    if (remainToday <= 0) {
+      h += '<div class="notice ok" style="margin:0 0 4px"><b>今日のノルマ達成！</b>新規 ' + info.todayDone + '問を解きました。おつかれさま。</div>';
+    } else {
+      var mins = Math.max(1, Math.round(remainToday * info.avgSec / 60));
+      h += '<p style="margin:0;font-size:1.05rem">今日のノルマ：新規 <b style="font-size:1.6rem">' + info.quota + '</b> 問（あと <b>' + remainToday + '</b> 問・約 ' + mins + '分）</p>';
+      h += '<p class="small muted" style="margin:4px 0 0">今日すでに新規 ' + info.todayDone + '問を解いています。</p>';
+    }
+    h += bar;
+    h += '<p class="small" style="margin:10px 0 0">別枠：今日の復習 <b>' + reviewDueCount() + '</b> 問（復習タブで解き直そう）</p>';
+    h += '<p class="tiny muted" style="margin:6px 0 0">残り ' + info.remaining + "問 ÷ 残り " + info.days + '日（受験日前日まで）で毎日自動計算。遅れが出ても残り日数で割り直すので、平準化されます。</p>';
+    if (!info.hasPlacement) h += '<p class="tiny muted" style="margin:4px 0 0">※いまは全問題1周分で計算中。実力テストを受けると苦手分野の2周目が加わります。</p>';
+  }
+  h += "</div>";
+  el.innerHTML = h;
 }
 </script>
 
@@ -1633,6 +1863,28 @@ h += '<div class="stat-row"><div class="stat-box"><b>' + Object.keys(store.study
 '<div class="stat-box"><b>' + atts.length + '</b><span>セッション数</span></div></div>';
 h += '<p class="small muted" style="margin:-4px 0 14px">スキップ：合計 ' + totalSkip + '問（正答率や分野別の集計には含めていません）</p>';
 
+/* 実力テスト（最新の結果） */
+var plAtt = latestPlacementFrom(atts);
+if (plAtt) {
+var psec = plAtt.sections || {};
+h += '<div class="card"><h2>実力テスト（最新：' + fmtDate(plAtt.date) + '）</h2>';
+["言語", "非言語"].forEach(function(sec){
+var x = psec[sec]; if (!x) return;
+var t = x.total || x.answered || 0; var r = t ? Math.round(x.correct / t * 100) : 0;
+h += '<div class="bar-row"><span>' + sec + '</span><div class="bar-track"><div class="bar-fill' + (r >= 60 ? " good" : " bad") + '" style="width:' + r + '%"></div></div><span>' + r + '%</span></div>';
+});
+h += '<p class="small muted" style="margin:6px 0 10px">1問あたり平均 ' + (plAtt.avgSec || 0) + '秒</p>';
+if (plAtt.perCat) {
+var pcats = Object.keys(plAtt.perCat).sort(function(a, b){ return (plAtt.perCat[a].c / Math.max(1, plAtt.perCat[a].t)) - (plAtt.perCat[b].c / Math.max(1, plAtt.perCat[b].t)); });
+h += pcats.map(function(c){
+var p = plAtt.perCat[c]; var r = p.t ? Math.round(p.c / p.t * 100) : 0;
+var weak = r < 60;
+return '<div class="bar-row"><span>' + esc(c) + (weak ? ' <span class="chip red">苦手</span>' : "") + '</span><div class="bar-track"><div class="bar-fill' + (weak ? " bad" : (r >= 70 ? " good" : "")) + '" style="width:' + r + '%"></div></div><span>' + r + '%</span></div>';
+}).join("");
+}
+h += "</div>";
+}
+
 /* 推移（直近10回：正答数） */
 var recent = atts.slice(-10);
 if (recent.length >= 2) {
@@ -1708,11 +1960,31 @@ var wrongSet = {};
 atts.forEach(function(a){ (a.details||[]).forEach(function(d){ if (!d.correct && !d.skipped) wrongSet[d.qid] = true; else if (d.correct) delete wrongSet[d.qid]; }); });
 reviewRemain = Object.keys(wrongSet).length;
 }
-return { atts: atts, last: last, mocks: mocks, avgSec: totalA? Math.round(secW/totalA*10)/10: 0, per: per, reviewRemain: reviewRemain, reviewDue: reviewDue, totalSkip: totalSkip };
+var placement = null;
+for (var pi = atts.length - 1; pi >= 0; pi--) { if (atts[pi].mode === "実力テスト") { placement = atts[pi]; break; } }
+var quotaSnap = null, quotaDate = null;
+for (var qi = atts.length - 1; qi >= 0; qi--) { if (atts[qi].quota) { quotaSnap = atts[qi].quota; quotaDate = atts[qi].date || atts[qi].created_at || null; break; } }
+return { atts: atts, last: last, mocks: mocks, avgSec: totalA? Math.round(secW/totalA*10)/10: 0, per: per, reviewRemain: reviewRemain, reviewDue: reviewDue, totalSkip: totalSkip, placement: placement, quotaSnap: quotaSnap, quotaDate: quotaDate };
 }
 function supporterCardHTML(s, sum, fromServer){
 var h = '<div class="card" style="margin-bottom:12px"><div class="row"><h3 style="margin:0" class="grow">' + esc(s.name) + '</h3><span class="chip grey">最終学習日：' + (sum.last? fmtDate(sum.last): "まだなし") + "</span></div>";
 h += '<div class="small" style="margin-top:6px">フル模試：' + (sum.mocks.length? "直近 " + sum.mocks[sum.mocks.length-1].totalCorrect + "問正解（全" + sum.mocks.length + "回）": "未受験") + "／平均秒数：" + sum.avgSec + "秒／セッション数：" + sum.atts.length + "／スキップ：" + (sum.totalSkip || 0) + "問／復習の残り：" + sum.reviewRemain + "問" + (typeof sum.reviewDue === "number" ? "（今日の分 " + sum.reviewDue + "問）" : "") + "</div>";
+if (sum.placement) {
+var psec2 = sum.placement.sections || {};
+var lrt = psec2["言語"] ? Math.round(psec2["言語"].correct / Math.max(1, psec2["言語"].total || psec2["言語"].answered) * 100) : null;
+var nrt = psec2["非言語"] ? Math.round(psec2["非言語"].correct / Math.max(1, psec2["非言語"].total || psec2["非言語"].answered) * 100) : null;
+h += '<div class="small" style="margin-top:4px">実力テスト（' + fmtDate(sum.placement.date || "") + '）：言語 ' + (lrt === null ? "—" : lrt + "%") + "／非言語 " + (nrt === null ? "—" : nrt + "%") + (sum.placement.weakCats && sum.placement.weakCats.length ? "／苦手：" + sum.placement.weakCats.map(esc).join("、") : "") + "</div>";
+} else {
+h += '<div class="small" style="margin-top:4px">実力テスト：未受験</div>';
+}
+if (sum.quotaSnap) {
+var qpct = sum.quotaSnap.goal ? Math.round(sum.quotaSnap.done / sum.quotaSnap.goal * 100) : 0;
+var qToday = "";
+if (sum.quotaDate && jstDateOf(sum.quotaDate) === jstTodayStr() && typeof sum.quotaSnap.quota === "number") {
+qToday = sum.quotaSnap.todayDone >= sum.quotaSnap.quota ? "／今日：ノルマ達成" : "／今日：あと" + (sum.quotaSnap.quota - sum.quotaSnap.todayDone) + "問";
+}
+h += '<div class="small" style="margin-top:4px">ノルマ進捗：' + qpct + "%（" + sum.quotaSnap.done + "/" + sum.quotaSnap.goal + "問）" + qToday + "</div>";
+}
 if (sum.mocks.length >= 1) {
 h += '<div class="small muted">フル模試 正答数の推移：' + sum.mocks.map(function(m){ return m.totalCorrect;}).join(" → ") + "</div>";
 }
