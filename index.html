@@ -59,7 +59,7 @@
       .brand .brand-origin{ display:flex; justify-content:space-between; align-self:stretch; font-family:"Noto Sans JP",sans-serif; font-weight:700; font-size:.6rem; color:var(--muted); line-height:1.25; white-space:nowrap; }
       .brand-days{ font-size:.78rem; font-weight:700; color:var(--blue); white-space:nowrap; background:none; border:none; padding:4px 2px; cursor:pointer; display:inline-flex; align-items:baseline; gap:1px; flex:none; }
       .brand-days .days-num{ font-size:1.6em; font-weight:900; color:var(--red); line-height:1; padding:0 1px; }
-      .topbar .spacer{ flex:1; min-width:0; }
+      .days-zone{ flex:1; min-width:0; display:flex; align-items:center; justify-content:center; }
       .sync-dot{ display:inline-flex; align-items:center; gap:6px; font-size:.72rem; color:var(--muted); }
       .sync-dot i{ width:9px; height:9px; border-radius:50%; background:var(--amber); display:inline-block; flex:none; }
       .sync-dot.ok i{ background:var(--green); }
@@ -181,6 +181,18 @@
       }
       .cat-btn:disabled{ opacity:.5; }
       .cat-btn .cnt{ font-size:.78rem; color:var(--muted); font-weight:500; }
+      .mock-btn{ gap:10px; }
+      .mock-btn .mock-title{ white-space:nowrap; flex:none; }
+      .mock-btn .cnt{ white-space:nowrap; flex:none; }
+      @media (max-width: 600px){
+        .mock-btn{ padding:11px 8px; gap:6px; min-height:3rem; }
+        .mock-btn .mock-title{ font-size:.85rem; }
+        .mock-btn .cnt{ font-size:.62rem; }
+      }
+      @media (max-width: 380px){
+        .mock-btn .mock-title{ font-size:.8rem; }
+        .mock-btn .cnt{ font-size:.58rem; }
+      }
       .cat-btn.done1{ background:var(--green-soft); border-color:var(--green); }
       .cat-btn.done2{ background:var(--blue-soft); border-color:var(--blue); }
       .cat-btn.done3{ background:var(--amber-soft); border-color:var(--amber); }
@@ -311,8 +323,9 @@
     <header class="topbar">
       <div class="topbar-in">
         <button class="brand" id="brandTitle" type="button"><small class="brand-origin" aria-label="ー東京方面オリジナルー"><span aria-hidden="true">ー</span><span aria-hidden="true">東</span><span aria-hidden="true">京</span><span aria-hidden="true">方</span><span aria-hidden="true">面</span><span aria-hidden="true">オ</span><span aria-hidden="true">リ</span><span aria-hidden="true">ジ</span><span aria-hidden="true">ナ</span><span aria-hidden="true">ル</span><span aria-hidden="true">ー</span></small><span class="brand-title">SPI対策勉強アプリ</span></button>
-        <button class="brand-days" id="brandDays" type="button" aria-label="受験日を変更"></button>
-        <div class="spacer"></div>
+        <div class="days-zone">
+          <button class="brand-days" id="brandDays" type="button" aria-label="受験日を変更"></button>
+        </div>
         <button class="who-chip" id="whoChip" type="button">名前を選ぶ</button>
       </div>
     </header>
@@ -379,8 +392,8 @@
             <h2>セクション模試</h2>
             <p class="small muted" style="margin-top:0">本番のセクション配分（言語12分・非言語23分）で、1セクションだけ解く練習。フル模試を分割して配分を鍛えよう。</p>
             <div class="grid2">
-              <button class="btn block" type="button" id="secLangBtn">言語 12分・40問</button>
-              <button class="btn block" type="button" id="secNonBtn">非言語 23分・20問</button>
+              <button class="btn block" type="button" id="secLangBtn">言語</button>
+              <button class="btn block" type="button" id="secNonBtn">非言語</button>
             </div>
           </div>
           <div class="card">
@@ -1826,7 +1839,7 @@ for (var m = 1; m <= 5; m++) {
 var lq = bank.questions.filter(function(q){ return q.mock === m && q.section === "言語";});
 var nq = bank.questions.filter(function(q){ return q.mock === m && q.section === "非言語";});
 var total = lq.length + nq.length;
-html += '<button class="cat-btn" type="button" data-mock="' + m + '"' + (total===0? " disabled": "") + '><span>第' + m + '回 模擬試験</span><span class="cnt">' + (total===0? "問題バンク統合後に利用可": "言語" + lq.length + "問／非言語" + nq.length + "問／" + mockPlanLabel(m, taken, nextMock)) + "</span></button>";
+html += '<button class="cat-btn mock-btn" type="button" data-mock="' + m + '"' + (total===0? " disabled": "") + '><span class="mock-title">第' + m + '回 模擬試験</span><span class="cnt">' + (total===0? "問題バンク統合後に利用可": "言語" + lq.length + "問／非言語" + nq.length + "問／" + mockPlanLabel(m, taken, nextMock)) + "</span></button>";
 })(m);
 }
 $("mockList").innerHTML = html;
