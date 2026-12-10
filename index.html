@@ -54,6 +54,7 @@
       }
       .topbar-in{ max-width:760px; margin:0 auto; padding:10px 16px; display:flex; align-items:center; gap:10px; }
       .brand{ font-family:"Zen Maru Gothic",sans-serif; font-weight:900; font-size:1.15rem; letter-spacing:.02em; }
+      button.brand{ background:none; border:none; padding:0; color:var(--ink); text-align:left; }
       .brand small{ display:block; font-family:"Noto Sans JP",sans-serif; font-weight:500; font-size:.68rem; color:var(--muted); letter-spacing:.04em; }
       .topbar .spacer{ flex:1; }
       .sync-dot{ display:inline-flex; align-items:center; gap:6px; font-size:.72rem; color:var(--muted); }
@@ -98,6 +99,12 @@
       }
       .axis-banner .k{ font-size:.75rem; font-weight:700; letter-spacing:.14em; opacity:.85; }
       .axis-banner p{ margin:6px 0 0; font-size:1.02rem; font-weight:700; line-height:1.7; }
+
+      .count-card{ display:block; width:100%; text-align:left; background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:16px 18px; box-shadow:var(--shadow); margin-bottom:14px; color:var(--ink); }
+      .count-main{ display:block; font-size:1.12rem; font-weight:900; }
+      .count-main b{ font-size:2.1rem; color:var(--blue); line-height:1.1; }
+      .count-sub{ display:block; color:var(--muted); font-size:.82rem; margin-top:2px; }
+      .count-hint{ display:block; color:var(--blue); font-size:.72rem; font-weight:700; margin-top:6px; }
 
       .stat-row{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:14px; }
       .stat-box{ background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:12px 8px; text-align:center; }
@@ -212,7 +219,7 @@
       .modal-bg.open{ display:flex; }
       .modal{ background:var(--surface); width:100%; max-width:560px; max-height:88vh; overflow:auto; border-radius:22px 22px 0 0; padding:22px 20px calc(22px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
       .modal h2{ margin:0 0 10px; font-size:1.15rem; font-weight:900; }
-      input[type="text"], input[type="password"], input[type="number"], select, textarea{
+      input[type="text"], input[type="password"], input[type="number"], input[type="date"], select, textarea{
         width:100%; padding:12px 14px; border:1.5px solid var(--line); border-radius:12px; font:inherit;
         background:var(--surface); color:var(--ink); min-height:3rem;
       }
@@ -231,9 +238,8 @@
   <body>
     <header class="topbar">
       <div class="topbar-in">
-        <div class="brand">SPI対策<small>制限時間内に、解ける問題を確実に取る</small></div>
+        <button class="brand" id="brandTitle" type="button">SPI対策</button>
         <div class="spacer"></div>
-        <span class="sync-dot" id="syncDot"><i></i><span id="syncLabel">端末に保存中</span></span>
         <button class="who-chip" id="whoChip" type="button">名前を選ぶ</button>
       </div>
     </header>
@@ -241,13 +247,15 @@
     <main>
       <section class="view" id="view-home">
         <div class="axis-banner">
-          <div class="k">このアプリの軸</div>
+          <div class="k">SPIのポイント</div>
           <p>SPIで高得点を取るポイントは、制限時間内になるべく多くの問題を解くことです。そのため、練習段階から本番の時間配分を意識して問題を解きましょう。</p>
         </div>
 
-        <div class="notice" id="bankNotice">
-          <b>問題データについて：</b><span id="bankNoticeText">問題バンクを読み込み中です…</span>
-        </div>
+        <button class="count-card" id="countCard" type="button">
+          <span class="count-main" id="countMain"></span>
+          <span class="count-sub" id="countSub"></span>
+          <span class="count-hint">タップで受験日を変更</span>
+        </button>
 
         <div class="stat-row">
           <div class="stat-box"><b id="stTodayReview">0</b><span>今日の復習</span></div>
@@ -268,15 +276,15 @@
             <button class="btn block warn" type="button" id="homeDrillBtn">暗算ドリル（5分）</button>
             <button class="btn block sub" type="button" data-goto="exam">本番形式に挑戦</button>
           </div>
-          <p class="small muted" style="margin:12px 0 0">迷ったら「今日のおすすめ」の順に進めればOK。1問15秒を目安に、解ける問題から確実に取っていこう。</p>
+          <p class="small muted" style="margin:12px 0 0">迷ったら「今日のおすすめ」の順に進めればOK。1問15秒を目安に進めていこう。</p>
         </div>
 
         <div class="card">
           <h2>使い方</h2>
           <ol style="margin:6px 0 0 1.2em; padding:0" class="small">
             <li>右上のボタンから自分の名前を選ぶ（初回だけ）</li>
-            <li>演習で分野ごとに解き方を覚え、間違えた問題は復習タブで3回正解するまで解き直す</li>
-            <li>本番タブでフル模試・30分チャレンジに挑戦。結果は自動で記録される</li>
+            <li>演習で分野ごとに解き方を覚え、間違えた問題は復習タブで間隔をあけて解き直す（翌日→3日→7日→14日→30日）</li>
+            <li>本番タブでフル模試・30分チャレンジに挑戦。解いた結果は成績タブでふり返れる</li>
             <li>iPhoneでは共有ボタンから「ホーム画面に追加」すると、アプリのように開ける</li>
           </ol>
         </div>
@@ -293,11 +301,7 @@
             <button class="btn sub sm" type="button" id="exportBtn">記録をJSONで書き出す</button>
             <button class="btn sub sm" type="button" id="importBtn">記録を読み込む</button>
             <input type="file" id="importFile" accept="application/json" class="hidden" />
-            <button class="btn sub sm" type="button" id="bankImportBtn">問題バンクを取り込む</button>
-            <input type="file" id="bankFile" accept="application/json" class="hidden" />
-            <button class="btn ghost sm" type="button" id="supporterOpenBtn">支援者用の一覧を見る</button>
           </div>
-          <p class="small muted" id="syncInfo" style="margin:10px 0 0"></p>
         </div>
       </section>
 
@@ -343,7 +347,7 @@
             <h2>本番の進め方</h2>
             <ul class="small" style="margin:6px 0 0 1.2em; padding:0">
               <li>各問題に15秒バーが出る。15秒で色が変わったら、次に進む合図（自動では進まない）</li>
-              <li>分からない問題は「後回し」か「捨てる」。解ける問題を確実に取るのが鉄則</li>
+              <li>分からない問題は「後回し」か「捨てる」</li>
               <li>画面上部に残り時間と「このペースで何問解けるか」を常時表示するよ</li>
             </ul>
           </div>
@@ -353,10 +357,10 @@
 
       <section class="view" id="view-review">
         <h1 class="page-title display">復習</h1>
-        <p class="lead">間違えた問題だけを解き直す場所。3回正解で卒業だよ（教材の「間違えた問題だけ3周」）。</p>
+        <p class="lead">間違えた問題を、忘れる頃に解き直す場所。間違えたら翌日、正解するたびに間隔が伸びて（3日→7日→14日→30日）、30日の段階で正解したら卒業だよ。</p>
         <div id="reviewMenu">
           <div class="stat-row">
-            <div class="stat-box"><b id="rvRemain">0</b><span>復習の残り</span></div>
+            <div class="stat-box"><b id="rvRemain">0</b><span>今日の復習</span></div>
             <div class="stat-box"><b id="rvGrad">0</b><span>卒業した問題</span></div>
             <div class="stat-box"><b id="rvTotal">0</b><span>登録された問題</span></div>
           </div>
@@ -397,7 +401,7 @@
 
     <div class="modal-bg" id="supporterModal">
       <div class="modal">
-        <h2>支援者用一覧</h2>
+        <h2>パスコード入力</h2>
         <div id="supporterGate">
           <p class="small muted">パスコードを入力してね。</p>
           <input type="password" id="passInput" placeholder="パスコード" autocomplete="off" />
@@ -408,6 +412,20 @@
         <div id="supporterBody" class="hidden"></div>
         <div style="height:10px"></div>
         <button class="btn sub block" type="button" id="supporterCloseBtn">閉じる</button>
+      </div>
+    </div>
+
+    <div class="modal-bg" id="examDateModal">
+      <div class="modal">
+        <h2>受験日を設定</h2>
+        <p class="small muted">自分の受験日を選んでね。設定はこの端末に保存され、次回からその日までの日数を表示します。</p>
+        <input type="date" id="examDateInput" />
+        <div style="height:10px"></div>
+        <button class="btn block" type="button" id="examDateSaveBtn">保存する</button>
+        <div style="height:8px"></div>
+        <button class="btn sub block" type="button" id="examDateResetBtn">初期値（2027年1月11日）に戻す</button>
+        <div style="height:8px"></div>
+        <button class="btn sub block" type="button" id="examDateCloseBtn">閉じる</button>
       </div>
     </div>
 
@@ -435,7 +453,7 @@ var SUPPORTER_PASSCODE = "spi2026";  // 支援者用一覧のパスコード（�
 var MOCK_TIME_MIN = { "言語": 35, "非言語": 35 };
 var CHALLENGE_MIN = 30;
 var Q15_SEC = 15;             // 1問の目安秒数バー
-var REVIEW_GRADUATE = 3;      // 復習：3回正解で卒業
+var REVIEW_INTERVALS = [1, 3, 7, 14, 30];  // 復習の間隔（日）：翌日→3日→7日→14日→30日、30日の段階で正解したら卒業
 
 var LANG_CATS = ["語彙・熟語の意味","二語の関係","語句の用法","文の並び替え","空欄補充","長文読解"];
 var NONLANG_CATS = ["推論","割合・比","損益算","料金の割引","代金の精算","分割払い・仕事算","速さ","濃度算","場合の数・確率","集合","図表・資料の読み取り","長文読み取り計算"];
@@ -535,7 +553,7 @@ var DEFAULT_STUDENTS = [
 ];
 function defaultStore(){
   return { students: JSON.parse(JSON.stringify(DEFAULT_STUDENTS)), currentStudentId: null,
-    attempts: [], review: {}, vocabSeen: {}, studyDays: {}, pendingSync: [] };
+    attempts: [], review: {}, vocabSeen: {}, studyDays: {}, pendingSync: [], examDates: {} };
 }
 var store = defaultStore();
 try {
@@ -546,6 +564,10 @@ function save(){ try { localStorage.setItem(LS_KEY, JSON.stringify(store)); } ca
 function currentStudent(){ return store.students.find(function(s){ return s.id === store.currentStudentId; }) || null; }
 function myAttempts(){ var s = currentStudent(); if(!s) return []; return store.attempts.filter(function(a){ return a.studentId === s.id; }); }
 function todayStr(){ var d = new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function addDaysStr(baseStr, n){ var p = baseStr.split("-"); var d = new Date(Number(p[0]), Number(p[1])-1, Number(p[2]) + n); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function dueInDays(n){ return addDaysStr(todayStr(), n); }
+function fmtDue(dueStr){ if (!dueStr) return ""; var p = dueStr.split("-"); return Number(p[1]) + "/" + Number(p[2]); }
+function stageLabel(r){ if (!r || typeof r.stage !== "number" || r.stage <= 0) return "翌日"; return REVIEW_INTERVALS[r.stage] + "日後"; }
 function markStudyDay(){ store.studyDays[todayStr()] = true; }
 
 /* ================= 問題バンク（データ層） =================
@@ -621,7 +643,7 @@ function openNameModal(){
     b.innerHTML = esc(s.name);
     b.addEventListener("click", function(){
       store.currentStudentId = s.id; save(); renderWho(); renderHome(); renderStats();
-      $("nameModal").classList.remove("open"); toast(s.name + " さんで記録するよ");
+      $("nameModal").classList.remove("open"); toast(s.name + " さん、がんばろう！");
     });
     list.appendChild(b);
   });
@@ -633,14 +655,7 @@ function requireName(){ if (!currentStudent()) { openNameModal(); toast("まず�
 /* ================= サーバー保存（Supabase REST） ================= */
 function serverConfigured(){ return !!(SUPABASE_URL && SUPABASE_ANON_KEY); }
 function renderSync(){
-  var dot = $("syncDot"), lbl = $("syncLabel"), info = $("syncInfo");
-  if (serverConfigured()) {
-    dot.classList.add("ok"); lbl.textContent = "サーバー保存 ON";
-    if (info) info.textContent = "結果は自動でサーバーに保存されます。送信待ち：" + store.pendingSync.length + "件";
-  } else {
-    dot.classList.remove("ok"); lbl.textContent = "端末に保存中";
-    if (info) info.textContent = "いまは端末保存モードです（サーバー未接続）。記録はこの端末に残り、JSON書き出しでバックアップできます。送信待ち：" + store.pendingSync.length + "件";
-  }
+  /* 学生向け画面には保存先・同期状態を一切表示しない（表示要素は置かない） */
 }
 function sbBase(){ return SUPABASE_URL.replace(/\/$/,"") + "/rest/v1/"; }
 function sbHeaders(extra){
@@ -697,6 +712,7 @@ function recordAttempt(attempt){
   var s = currentStudent(); attempt.studentId = s ? s.id : "unknown"; attempt.studentName = s ? s.name : "未選択";
   attempt.kind = attempt.mode || "attempt";
   attempt.reviewRemaining = reviewRemaining();
+  attempt.reviewDue = reviewDueCount();
   store.attempts.push(attempt);
   markStudyDay();
   save();
@@ -704,34 +720,78 @@ function recordAttempt(attempt){
   updateReviewBadge();
 }
 function registerWrong(qid){
-  var r = store.review[qid] || { streak: 0, wrong: 0, graduated: false, last: "" };
-  r.wrong += 1; r.streak = 0; r.graduated = false; r.last = new Date().toISOString();
+  var r = store.review[qid] || { wrong: 0, graduated: false, last: "" };
+  r.wrong = (r.wrong || 0) + 1;
+  r.stage = 0; r.due = dueInDays(REVIEW_INTERVALS[0]); r.graduated = false;
+  r.last = new Date().toISOString();
   store.review[qid] = r;
 }
 function registerCorrectInReview(qid){
-  var r = store.review[qid]; if (!r) return;
-  r.streak += 1; r.last = new Date().toISOString();
-  if (r.streak >= REVIEW_GRADUATE) r.graduated = true;
+  var r = store.review[qid]; if (!r || r.graduated) return;
+  if (typeof r.stage !== "number") r.stage = 0;
+  r.last = new Date().toISOString();
+  if (r.stage >= REVIEW_INTERVALS.length - 1) { r.graduated = true; }
+  else { r.stage += 1; r.due = dueInDays(REVIEW_INTERVALS[r.stage]); }
   store.review[qid] = r;
 }
 function reviewRemaining(){
   return Object.keys(store.review).filter(function(k){ return !store.review[k].graduated; }).length;
 }
+function reviewDueCount(){
+  var t = todayStr();
+  return Object.keys(store.review).filter(function(k){ var r = store.review[k]; return !r.graduated && (!r.due || r.due <= t); }).length;
+}
 function updateReviewBadge(){
-  var n = reviewRemaining(), b = $("reviewBadge");
+  var n = reviewDueCount(), b = $("reviewBadge");
   b.textContent = n; b.classList.toggle("hidden", n===0);
+}
+/* 旧形式（段階・期限なし）の復習登録は、翌日期限の段階0へ移行する */
+function migrateReviewSchedule(){
+  var changed = false, tomorrow = dueInDays(1);
+  Object.keys(store.review).forEach(function(k){
+    var r = store.review[k];
+    if (r.graduated) return;
+    if (!r.due || typeof r.stage !== "number") { r.stage = 0; r.due = tomorrow; changed = true; }
+  });
+  if (changed) save();
+}
+
+/* ================= 試験日カウントダウン ================= */
+var EXAM_DATE_DEFAULT = "2027-01-11";
+var EXAM_PERIOD_START = "2026-12-18";
+function jstTodayStr(){
+  var d = new Date();
+  var j = new Date(d.getTime() + (d.getTimezoneOffset() + 540) * 60000);
+  return j.getFullYear() + "-" + String(j.getMonth() + 1).padStart(2, "0") + "-" + String(j.getDate()).padStart(2, "0");
+}
+function dayDiffStr(fromStr, toStr){
+  var a = fromStr.split("-"), b = toStr.split("-");
+  return Math.round((Date.UTC(Number(b[0]), Number(b[1]) - 1, Number(b[2])) - Date.UTC(Number(a[0]), Number(a[1]) - 1, Number(a[2]))) / 86400000);
+}
+function fmtDateJp(s){ var p = s.split("-"); return Number(p[1]) + "月" + Number(p[2]) + "日"; }
+function fmtDateShort(s){ var p = s.split("-"); return Number(p[1]) + "/" + Number(p[2]); }
+function myExamDate(){
+  var s = currentStudent();
+  if (s && store.examDates && store.examDates[s.id]) return store.examDates[s.id];
+  return EXAM_DATE_DEFAULT;
+}
+function renderCountdown(){
+  var main = $("countMain"), sub = $("countSub");
+  if (!main || !sub) return;
+  var today = jstTodayStr();
+  var target = myExamDate();
+  var d = dayDiffStr(today, target);
+  if (d > 0) main.innerHTML = "試験日（" + fmtDateShort(target) + "）まであと <b>" + d + "</b> 日";
+  else if (d === 0) main.innerHTML = "今日が試験日です";
+  else main.innerHTML = "試験日（" + fmtDateShort(target) + "）は過ぎました";
+  var s = "受験日：" + fmtDateJp(target);
+  if (today >= EXAM_PERIOD_START && today <= EXAM_DATE_DEFAULT) s += "／受験期間中です";
+  sub.textContent = s;
 }
 
 /* ================= ホーム ================= */
 function renderBankNotice(){
-  var n = $("bankNotice"), t = $("bankNoticeText");
-  if (bank.questions.length) {
-    n.classList.add("ok");
-    t.textContent = "問題バンク読み込み済み：全" + bank.questions.length + "問（言語" + bankCount("言語") + "問／非言語" + bankCount("非言語") + "問）・語彙" + bank.vocab.length + "語。各問に出典（教材ファイル名とページ）を表示します。";
-  } else {
-    n.classList.remove("ok");
-    t.textContent = "問題バンク（question-bank.json）を読み込めませんでした。通信状態を確認して開き直すか、ホームの「問題バンクを取り込む」から読み込んでね。それまでは公式集と暗算ドリルが使えます。";
-  }
+  /* 問題データに関する表示は学生向け画面に出さない（表示要素は置かない） */
 }
 function weakestCategory(){
   var per = {};
@@ -745,13 +805,14 @@ function weakestCategory(){
 }
 function renderHome(){
   renderWho();
-  $("stTodayReview").textContent = reviewRemaining();
+  renderCountdown();
+  $("stTodayReview").textContent = reviewDueCount();
   var total = 0; myAttempts().forEach(function(a){ total += a.totalAnswered || 0; });
   $("stTotalAns").textContent = total;
   $("stDays").textContent = Object.keys(store.studyDays).length;
   var rec = [];
-  var rv = reviewRemaining();
-  if (rv > 0) rec.push({ t:"復習を片づけよう", d:"復習の残りが " + rv + " 問あるよ。間違えた問題だけ3周するのが教材のやり方。", tab:"review", btn:"復習タブへ" });
+  var rv = reviewDueCount();
+  if (rv > 0) rec.push({ t:"今日の復習を片づけよう", d:"今日が期限の復習が " + rv + " 問あるよ。正解すると次の間隔が伸びていくよ。", tab:"review", btn:"復習タブへ" });
   if (bank.vocab.length) rec.push({ t:"今日の語彙セット", d:"語彙 " + Math.min(15, bank.vocab.length) + " 語を類義語・対義語ペアで確認しよう（1日10〜20語が目安）。", act:"vocab", btn:"語彙カードを開く" });
   var weak = weakestCategory();
   if (weak && bankCount(null, weak) > 0) rec.push({ t:"苦手分野を攻める：" + weak, d:"いちばん正答率が低い分野だよ。解法パターンを解説で確認しながら解こう。", act:"cat:"+weak, btn:"この分野を演習" });
@@ -773,6 +834,28 @@ function renderHome(){
   });
   renderSync();
 }
+$("countCard").addEventListener("click", function(){
+  if (!requireName()) return;
+  $("examDateInput").value = myExamDate();
+  $("examDateModal").classList.add("open");
+});
+$("examDateSaveBtn").addEventListener("click", function(){
+  var v = $("examDateInput").value;
+  if (!v) { toast("日付を選んでね"); return; }
+  var s = currentStudent(); if (!s) return;
+  if (!store.examDates) store.examDates = {};
+  store.examDates[s.id] = v; save(); renderCountdown();
+  $("examDateModal").classList.remove("open");
+  toast("受験日を " + fmtDateJp(v) + " に設定したよ");
+});
+$("examDateResetBtn").addEventListener("click", function(){
+  var s = currentStudent();
+  if (s && store.examDates) { delete store.examDates[s.id]; save(); }
+  renderCountdown();
+  $("examDateModal").classList.remove("open");
+  toast("受験日を初期値（1月11日）に戻したよ");
+});
+$("examDateCloseBtn").addEventListener("click", function(){ $("examDateModal").classList.remove("open"); });
 $("homeVocabBtn").addEventListener("click", function(){ goTab("practice"); startVocab(); });
 $("homeDrillBtn").addEventListener("click", function(){ goTab("practice"); startDrill($("quizRoot"), function(){ goTab("home"); }); });
 
@@ -889,7 +972,7 @@ function runQuiz(root, opts){
     if (isMultiQ(q)) h += '<span class="chip amber">複数選択</span>';
     if (isInputQ(q)) h += '<span class="chip amber">入力式</span>';
     if (q.verifyNote && q.verifyNote.indexOf("図表あり") === 0) h += '<span class="chip grey">図表あり（数値は問題文に転記）</span>';
-    if (opts.mode === "review") { var r = store.review[q.id]; if (r) h += '<span class="chip amber">あと ' + Math.max(0, REVIEW_GRADUATE - r.streak) + " 回正解で卒業</span>"; }
+    if (opts.mode === "review") { var r = store.review[q.id]; if (r && !r.graduated) h += '<span class="chip amber">復習の段階：' + stageLabel(r) + "</span>"; }
     h += "</div>";
     if (q.verifyNote) h += '<div class="tiny muted" style="margin-bottom:6px">注記：' + esc(q.verifyNote) + "</div>";
     if (isReading) {
@@ -1269,7 +1352,7 @@ $("chLangBtn").disabled =!hasL; $("chNonBtn").disabled =!hasN;
 }
 function paceGuideHTML(section, min, count){
 return '<div class="card"><h2>時間配分の目安</h2>' +
-'<p class="small" style="margin-top:0">' + esc(section) + "：" + count + "問を" + min + "分で解く想定。1問の平均は約" + (count? Math.round(min*60/count): "-") + "秒だけど、<b>15秒考えて見通しが立たなければ後回し</b>が鉄則。解ける問題から確実に取ろう。</p>" +
+'<p class="small" style="margin-top:0">' + esc(section) + "：" + count + "問を" + min + "分で解く想定。1問の平均は約" + (count? Math.round(min*60/count): "-") + "秒だけど、<b>15秒考えて見通しが立たなければ後回し</b>にしよう。</p>" +
 '<ul class="small" style="margin:0 0 0 1.2em;padding:0"><li>前半：得意分野・短い問題で数を稼ぐ</li><li>中盤：標準問題。15秒バーが満ちたら一度区切る</li><li>後半：後回しに戻る。長文は設問を先に読む</li></ul></div>';
 }
 function startMock(m){
@@ -1389,31 +1472,55 @@ renderHome(); updateReviewBadge();
 /* ================= 復習 ================= */
 function renderReview(){
 var ids = Object.keys(store.review);
-var remain = ids.filter(function(k){ return!store.review[k].graduated;});
-var grad = ids.filter(function(k){ return store.review[k].graduated;});
-$("rvRemain").textContent = remain.length;
+var today = todayStr();
+var active = ids.filter(function(k){ return !store.review[k].graduated; });
+var grad = ids.filter(function(k){ return store.review[k].graduated; });
+var due = active.filter(function(k){ var r = store.review[k]; return !r.due || r.due <= today; });
+var upcoming = active.filter(function(k){ var r = store.review[k]; return r.due && r.due > today; });
+due.sort(function(a,b){ var x = store.review[a].due || "", y = store.review[b].due || ""; return x < y ? -1 : (x > y ? 1 : 0); });
+upcoming.sort(function(a,b){ return store.review[a].due < store.review[b].due ? -1 : 1; });
+$("rvRemain").textContent = due.length;
 $("rvGrad").textContent = grad.length;
 $("rvTotal").textContent = ids.length;
 updateReviewBadge();
 if (!ids.length) {
-$("reviewList").innerHTML = '<div class="card"><h2>まだ復習問題はないよ</h2><p class="small muted" style="margin:0">演習や本番形式で間違えた問題が、ここに自動で登録されるよ。</p></div>';
+$("reviewList").innerHTML = '<div class="card"><h2>まだ復習問題はないよ</h2><p class="small muted" style="margin:0">演習や本番形式で間違えた問題が、ここに自動で登録されるよ。次回は翌日に出題されます。</p></div>';
 return;
 }
+function rowHTML(id){
+var q = qById(id), r = store.review[id];
+var title = q ? String(q.question || "").split("\n")[0].slice(0, 42) : id;
+var overdue = r.due && r.due < today;
+return '<div class="row" style="padding:9px 0;border-bottom:1px solid var(--line);align-items:flex-start">' +
+'<div class="grow"><div class="small" style="font-weight:700">' + esc(title) + (title.length >= 42 ? "…" : "") + '</div>' +
+'<div class="tiny muted">' + (q ? esc(q.category) + "／" : "") + "次回予定：" + (r.due ? fmtDue(r.due) : "今日") + (overdue ? "（期限を過ぎています）" : "") + '</div></div>' +
+'<span class="chip amber">段階：' + stageLabel(r) + "</span></div>";
+}
 var byCat = {};
-remain.forEach(function(id){ var q = qById(id); if (!q) return; (byCat[q.category] = byCat[q.category] || []).push(id);});
-var html = "";
+due.forEach(function(id){ var q = qById(id); if (!q) return; (byCat[q.category] = byCat[q.category] || []).push(id); });
+var html = '<div class="card"><h2>今日の復習（' + due.length + '問）</h2>';
+if (due.length) {
+html += due.map(rowHTML).join("");
+html += '<div style="margin-top:12px">';
 Object.keys(byCat).forEach(function(cat){
-html += '<button class="cat-btn" type="button" data-rcat="' + esc(cat) + '"><span>' + esc(cat) + '</span><span class="cnt">残り ' + byCat[cat].length + "問</span></button>";
+html += '<button class="cat-btn" type="button" data-rcat="' + esc(cat) + '"><span>' + esc(cat) + '</span><span class="cnt">今日の分 ' + byCat[cat].length + "問</span></button>";
 });
-if (remain.length) html += '<button class="btn block" type="button" id="reviewAllBtn" style="margin-top:6px">残りを全部解き直す（' + remain.length + '問）</button>';
-if (grad.length) html += '<p class="small muted" style="margin-top:12px">卒業した問題：' + grad.length + "問 🎉 その調子！</p>";
-if (!remain.length) html += '<div class="card"><h2>復習は全部卒業！</h2><p class="small muted" style="margin:0">間違えた問題を全部克服したよ。新しい演習に進もう。</p></div>';
+html += '<button class="btn block" type="button" id="reviewDueBtn" style="margin-top:6px">今日の分を全部解き直す（' + due.length + '問）</button></div>';
+} else {
+html += '<p class="small muted" style="margin:0">今日が期限の復習はないよ。期限が来たらここに出るよ。</p>';
+}
+html += "</div>";
+if (upcoming.length) {
+html += '<div class="card"><h2>これからの復習（期限前）</h2>' + upcoming.map(rowHTML).join("") + "</div>";
+}
+if (grad.length) html += '<p class="small muted" style="margin-top:4px">卒業した問題：' + grad.length + "問 🎉 その調子！</p>";
+if (!active.length) html += '<div class="card"><h2>復習は全部卒業！</h2><p class="small muted" style="margin:0">間違えた問題を全部克服したよ。新しい演習に進もう。</p></div>';
 $("reviewList").innerHTML = html;
 $("reviewList").querySelectorAll("[data-rcat]").forEach(function(b){
 b.addEventListener("click", function(){ startReview(byCat[b.dataset.rcat]);});
 });
-var all = $("reviewAllBtn");
-if (all) all.addEventListener("click", function(){ startReview(remain);});
+var dueBtn = $("reviewDueBtn");
+if (dueBtn) dueBtn.addEventListener("click", function(){ startReview(due); });
 }
 function startReview(ids){
 if (!requireName()) return;
@@ -1426,7 +1533,7 @@ onFinish: function(sum){
 sum.results.forEach(function(r){ if (r.correct) registerCorrectInReview(r.qid); else registerWrong(r.qid);});
 recordAttempt({ mode: "復習", label: "解き直し", totalAnswered: sum.answered, totalCorrect: sum.correct, avgSec: Math.round(sum.avgSec*10)/10, totalSec: Math.round(sum.totalSec), details: sum.results});
 $("reviewRoot").innerHTML = ""; $("reviewMenu").classList.remove("hidden"); renderReview();
-showResult({ title: "復習の結果", modeKey: "復習", answered: sum.answered, correct: sum.correct, avgSec: sum.avgSec, extra: "3回正解で卒業。あと少しのものは次回優先して出るよ。", backTab: "review"});
+showResult({ title: "復習の結果", modeKey: "復習", answered: sum.answered, correct: sum.correct, avgSec: sum.avgSec, extra: "正解した問題は次の間隔（翌日→3日→7日→14日→30日）へ進んだよ。間違えた問題は翌日に戻るよ。", backTab: "review"});
 }});
 }
 
@@ -1485,13 +1592,26 @@ h += "</div>";
 root.innerHTML = h;
 }
 
-/* ================= 支援者用一覧 ================= */
-$("supporterOpenBtn").addEventListener("click", function(){
+/* ================= 支援者用一覧（隠し入口） =================
+   学生向け画面には入口・文言を一切置かない。開き方は2つだけ：
+   1) タイトル「SPI対策」を5回タップ  2) URLに ?support=1 を付ける */
+function openSupporterGate(){
 $("supporterModal").classList.add("open");
 $("supporterGate").classList.remove("hidden");
 $("supporterBody").classList.add("hidden");
 $("passErr").textContent = ""; $("passInput").value = "";
+}
+var brandTapCount = 0, brandTapTimer = null;
+$("brandTitle").addEventListener("click", function(){
+brandTapCount += 1;
+clearTimeout(brandTapTimer);
+brandTapTimer = setTimeout(function(){ brandTapCount = 0; }, 2500);
+if (brandTapCount >= 5) {
+brandTapCount = 0; clearTimeout(brandTapTimer);
+openSupporterGate();
+}
 });
+$("passInput").addEventListener("keydown", function(e){ if (e.key === "Enter") $("passBtn").click(); });
 $("supporterCloseBtn").addEventListener("click", function(){ $("supporterModal").classList.remove("open");});
 $("passBtn").addEventListener("click", function(){
 if ($("passInput").value === SUPPORTER_PASSCODE) { renderSupporter();}
@@ -1502,18 +1622,18 @@ var last = atts.length? (atts[atts.length-1].date || atts[atts.length-1].created
 var mocks = atts.filter(function(a){ return a.mode === "フル模試";});
 var totalA = 0, secW = 0; var per = {};
 atts.forEach(function(a){ totalA += a.totalAnswered||0; secW += (a.avgSec||0)*(a.totalAnswered||0); (a.details||[]).forEach(function(d){ if(!per[d.category]) per[d.category]={c:0,t:0}; per[d.category].t++; if(d.correct) per[d.category].c++;});});
-var reviewRemain = null;
-for (var i = atts.length - 1; i >= 0; i--) { if (typeof atts[i].reviewRemaining === "number") { reviewRemain = atts[i].reviewRemaining; break; } }
+var reviewRemain = null, reviewDue = null;
+for (var i = atts.length - 1; i >= 0; i--) { if (typeof atts[i].reviewRemaining === "number") { reviewRemain = atts[i].reviewRemaining; reviewDue = (typeof atts[i].reviewDue === "number") ? atts[i].reviewDue : null; break; } }
 if (reviewRemain === null) {
 var wrongSet = {};
 atts.forEach(function(a){ (a.details||[]).forEach(function(d){ if (!d.correct && !d.skipped) wrongSet[d.qid] = true; else if (d.correct) delete wrongSet[d.qid]; }); });
 reviewRemain = Object.keys(wrongSet).length;
 }
-return { atts: atts, last: last, mocks: mocks, avgSec: totalA? Math.round(secW/totalA*10)/10: 0, per: per, reviewRemain: reviewRemain };
+return { atts: atts, last: last, mocks: mocks, avgSec: totalA? Math.round(secW/totalA*10)/10: 0, per: per, reviewRemain: reviewRemain, reviewDue: reviewDue };
 }
 function supporterCardHTML(s, sum, fromServer){
 var h = '<div class="card" style="margin-bottom:12px"><div class="row"><h3 style="margin:0" class="grow">' + esc(s.name) + '</h3><span class="chip grey">最終学習日：' + (sum.last? fmtDate(sum.last): "まだなし") + "</span></div>";
-h += '<div class="small" style="margin-top:6px">フル模試：' + (sum.mocks.length? "直近 " + sum.mocks[sum.mocks.length-1].totalCorrect + "問正解（全" + sum.mocks.length + "回）": "未受験") + "／平均秒数：" + sum.avgSec + "秒／セッション数：" + sum.atts.length + "／復習の残り：" + sum.reviewRemain + "問</div>";
+h += '<div class="small" style="margin-top:6px">フル模試：' + (sum.mocks.length? "直近 " + sum.mocks[sum.mocks.length-1].totalCorrect + "問正解（全" + sum.mocks.length + "回）": "未受験") + "／平均秒数：" + sum.avgSec + "秒／セッション数：" + sum.atts.length + "／復習の残り：" + sum.reviewRemain + "問" + (typeof sum.reviewDue === "number" ? "（今日の分 " + sum.reviewDue + "問）" : "") + "</div>";
 if (sum.mocks.length >= 1) {
 h += '<div class="small muted">フル模試 正答数の推移：' + sum.mocks.map(function(m){ return m.totalCorrect;}).join(" → ") + "</div>";
 }
@@ -1596,18 +1716,8 @@ toast("記録を読み込んだよ");
 };
 rd.readAsText(f); e.target.value = "";
 });
-$("bankImportBtn").addEventListener("click", function(){ $("bankFile").click();});
-$("bankFile").addEventListener("change", function(e){
-var f = e.target.files[0]; if (!f) return;
-var rd = new FileReader();
-rd.onload = function(){
-try { applyBank(JSON.parse(rd.result), f.name); toast("問題バンクを取り込んだよ（" + bank.questions.length + "問）");}
-catch(err){ toast("バンクを読み込めなかった（形式を確認してね）");}
-};
-rd.readAsText(f); e.target.value = "";
-});
-
 /* ================= 初期化 ================= */
+migrateReviewSchedule();
 renderFormulas();
 renderWho();
 renderSync();
@@ -1618,6 +1728,7 @@ renderExamMenu();
 renderReview();
 goTab("home");
 if (!currentStudent()) openNameModal();
+try { if (new URLSearchParams(location.search).get("support") === "1") openSupporterGate(); } catch(e){}
 syncStudentsFromServer();
 flushSync();
 </script>
