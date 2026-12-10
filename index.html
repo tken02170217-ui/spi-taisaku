@@ -78,6 +78,8 @@
       .muted{ color:var(--muted); } .small{ font-size:.82rem; } .tiny{ font-size:.72rem; }
       .row{ display:flex; gap:10px; align-items:center; } .wrap{ flex-wrap:wrap; } .grow{ flex:1; }
       .grid2{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+      .grid2.eq{ grid-auto-rows:1fr; }
+      .grid2.eq .btn{ height:100%; width:100%; }
 
       .btn{
         display:inline-flex; align-items:center; justify-content:center; gap:8px;
@@ -299,10 +301,10 @@
 
         <div class="card">
           <h2>すぐに始める</h2>
-          <div class="grid2">
+          <div class="grid2 eq">
             <button class="btn block" type="button" data-goto="practice">分野別演習</button>
             <button class="btn block green" type="button" id="homeVocabBtn">語彙カード</button>
-            <button class="btn block warn" type="button" id="homeDrillBtn">暗算ドリル（5分）</button>
+            <button class="btn block warn" type="button" id="homeDrillBtn">暗算ドリル</button>
             <button class="btn block sub" type="button" data-goto="exam">本番形式に挑戦</button>
           </div>
           <p class="small muted" style="margin:12px 0 0">迷ったら「今日のおすすめ」の順に進めればOK。1問15秒を目安に進めていこう。</p>
@@ -343,7 +345,7 @@
         <div id="practiceMenu">
           <div class="grid2" style="margin-bottom:6px">
             <button class="btn block" type="button" id="vocabStartBtn">語彙暗記モード</button>
-            <button class="btn block warn" type="button" id="drillStartBtn">暗算ドリル（5分）</button>
+            <button class="btn block warn" type="button" id="drillStartBtn">暗算ドリル</button>
           </div>
           <p class="small muted">語彙は1日10〜20語、類義語・対義語をペアで覚えるのが教材のやり方。暗算は割合・分数⇔％・比を5分で何問解けるか測るよ。</p>
           <div class="row" style="margin:14px 0 4px">
@@ -926,7 +928,7 @@ function renderHome(){
   if (bank.vocab.length) rec.push({ t:"今日の語彙セット", d:"語彙 " + Math.min(15, bank.vocab.length) + " 語を類義語・対義語ペアで確認しよう（1日10〜20語が目安）。", act:"vocab", btn:"語彙カードを開く" });
   var weak = weakestCategory();
   if (weak && bankCount(null, weak) > 0) rec.push({ t:"苦手分野を攻める：" + weak, d:"いちばん正答率が低い分野だよ。解法パターンを解説で確認しながら解こう。", act:"cat:"+weak, btn:"この分野を演習" });
-  rec.push({ t:"暗算ドリル（5分）", d:"割合・分数⇔％・比の暗算は毎日5分。120×0.8、250×1.2 のような頻出計算を速くしよう。", act:"drill", btn:"ドリル開始" });
+  rec.push({ t:"暗算ドリル", d:"割合・分数⇔％・比の暗算は毎日5分。120×0.8、250×1.2 のような頻出計算を速くしよう。", act:"drill", btn:"ドリル開始" });
   if (!rec.length) rec.push({ t:"まずは演習から", d:"分野別演習で解法パターンを覚えよう。", tab:"practice", btn:"演習タブへ" });
   $("todayRec").innerHTML = rec.map(function(r, i){
     return '<div style="padding:10px 0;' + (i<rec.length-1 ? "border-bottom:1px solid var(--line);" : "") + '">' +
@@ -1422,7 +1424,7 @@ function renderQuotaCard(){
   if (!info) { el.innerHTML = '<div class="card"><h2>今日のミッション</h2><p class="small muted" style="margin:0">問題データを読み込み中…</p></div>'; return; }
   var pct = info.totalGoal ? Math.round(info.done / info.totalGoal * 100) : 0;
   var bar = '<div class="bar-track" style="margin-top:10px"><div class="bar-fill" style="width:' + pct + '%"></div></div>' +
-    '<p class="tiny muted" style="margin:4px 0 0">全体の進捗：' + info.done + " / " + info.totalGoal + "問（" + pct + "%）　残り " + info.remaining + "問</p>";
+    '<p class="tiny muted" style="margin:4px 0 0">全体の進捗：' + info.done + "/" + info.totalGoal + "問（" + pct + "%）残り" + info.remaining + "問</p>";
   var h = '<div class="card"><h2>今日のミッション</h2>';
   if (info.days <= 0) {
     h += '<p class="small" style="margin:0">受験日当日か、受験日を過ぎています。ミッションは受験日前日までの計算で終了しました。</p>' + bar;
@@ -1434,11 +1436,11 @@ function renderQuotaCard(){
       h += '<div class="notice ok" style="margin:0 0 4px"><b>今日のミッション達成！</b>新規 ' + info.todayDone + '問を解きました。おつかれさま。</div>';
     } else {
       var mins = Math.max(1, Math.round(remainToday * info.avgSec / 60));
-      h += '<p style="margin:0;font-size:1.05rem">今日のミッション：新規 <b style="font-size:1.6rem">' + info.quota + '</b> 問（あと <b>' + remainToday + '</b> 問・約 ' + mins + '分）</p>';
-      h += '<p class="small muted" style="margin:4px 0 0">今日すでに新規 ' + info.todayDone + '問を解いています。</p>';
+      h += '<p style="margin:0;font-size:1.05rem">新規<b style="font-size:1.6rem">' + info.quota + '</b>問（あと<b>' + remainToday + '</b>問・約' + mins + '分）</p>';
+      h += '<p class="small muted" style="margin:4px 0 0">今日解いた新規問題：' + info.todayDone + '問</p>';
     }
     h += bar;
-    h += '<p class="small" style="margin:10px 0 0">別枠：今日の復習 <b>' + reviewDueCount() + '</b> 問（復習タブで解き直そう）</p>';
+    h += '<p class="small" style="margin:10px 0 0">今日の復習：' + reviewDueCount() + '問</p>';
 
   }
   h += "</div>";
