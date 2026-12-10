@@ -1538,14 +1538,14 @@ $("examDateSaveBtn").addEventListener("click", function(){
   if (!v) { toast("日付を選んでね"); return; }
   var s = currentStudent(); if (!s) return;
   if (!store.examDates) store.examDates = {};
-  store.examDates[s.id] = v; save(); renderCountdown(); renderQuotaCard();
+  store.examDates[s.id] = v; save(); renderCountdown(); renderQuotaCard(); renderExamMenu();
   $("examDateModal").classList.remove("open");
   toast("受験日を " + fmtDateJp(v) + " に設定したよ");
 });
 $("examDateResetBtn").addEventListener("click", function(){
   var s = currentStudent();
   if (s && store.examDates) { delete store.examDates[s.id]; save(); }
-  renderCountdown(); renderQuotaCard();
+  renderCountdown(); renderQuotaCard(); renderExamMenu();
   $("examDateModal").classList.remove("open");
   toast("受験日を初期値（1月11日）に戻したよ");
 });
@@ -2133,10 +2133,31 @@ extra: "間違えた問題は復習タブでもう一度解けるよ。" + (skN 
 }
 
 /* ================= 試験 ================= */
-/* フル模試のおすすめ受験日：受験日の前日を第5回とし、7日ずつ遡って割り当てる（週1回ペースで受験前日までに使い切る計画） */
-function mockPlanLabel(m, taken, nextMock){
-var dstr = addDaysStr(myExamDate(), -1 - (5 - m) * 7);
+/* フル模試のおすすめ受験日：今日から受験日前日までの残り期間に、まだ受けていない回を均等に配分する。
+   最後の未受験回（通常は第5回）のおすすめ日は受験日の前日。既に受けた回は配分から外し、
+   残りの回だけで再計算する。受験日は学生ごとの設定（myExamDate）を使う。 */
+function mockRecommendedDates(taken){
+var today = jstTodayStr();
+var finalStr = addDaysStr(myExamDate(), -1);
+var remaining = [];
+for (var i = 1; i <= 5; i++) { if (!taken["第" + i + "回"]) remaining.push(i); }
+var dates = {};
+if (!remaining.length) return dates;
+var span = dayDiffStr(today, finalStr);
+if (span < 0) {
+remaining.forEach(function(m){ dates[m] = finalStr; });
+return dates;
+}
+var k = remaining.length;
+remaining.forEach(function(m, idx){
+var offset = (idx === k - 1) ? span : Math.round(span * (idx + 1) / k);
+dates[m] = addDaysStr(today, offset);
+});
+return dates;
+}
+function mockPlanLabel(m, taken, nextMock, planDates){
 if (taken["第" + m + "回"]) return "受験済み";
+var dstr = (planDates && planDates[m]) ? planDates[m] : addDaysStr(myExamDate(), -1);
 if (m === nextMock) return dstr >= jstTodayStr() ? "おすすめ：" + fmtDateJp(dstr) : "今週中に受けよう";
 return "予定：" + fmtDateJp(dstr);
 }
@@ -2146,13 +2167,14 @@ var taken = {};
 myAttempts().forEach(function(a){ if (a.mode === "フル模試" && a.label) taken[a.label] = true; });
 var nextMock = 0;
 for (var pm = 1; pm <= 5; pm++) { if (!taken["第" + pm + "回"]) { nextMock = pm; break; } }
+var planDates = mockRecommendedDates(taken);
 var html = "";
 for (var m = 1; m <= 5; m++) {
 (function(m){
 var lq = bank.questions.filter(function(q){ return q.mock === m && q.section === "言語";});
 var nq = bank.questions.filter(function(q){ return q.mock === m && q.section === "非言語";});
 var total = lq.length + nq.length;
-html += '<button class="cat-btn mock-btn" type="button" data-mock="' + m + '"' + (total===0? " disabled": "") + '><span class="mock-title">第' + m + '回 模擬試験</span><span class="cnt">' + (total===0? "問題バンク統合後に利用可": "言語" + lq.length + "問／非言語" + nq.length + "問／" + mockPlanLabel(m, taken, nextMock)) + "</span></button>";
+html += '<button class="cat-btn mock-btn" type="button" data-mock="' + m + '"' + (total===0? " disabled": "") + '><span class="mock-title">第' + m + '回 模擬試験</span><span class="cnt">' + (total===0? "問題バンク統合後に利用可": "言語" + lq.length + "問／非言語" + nq.length + "問／" + mockPlanLabel(m, taken, nextMock, planDates)) + "</span></button>";
 })(m);
 }
 $("mockList").innerHTML = html;
