@@ -256,6 +256,26 @@
 
     <main>
       <section class="view" id="view-home">
+        <button class="count-card" id="countCard" type="button">
+          <span class="count-main" id="countMain"></span>
+          <span class="count-sub" id="countSub"></span>
+          <span class="count-hint">タップで受験日を変更</span>
+        </button>
+
+        <div class="card">
+          <h2>このアプリの使い方</h2>
+          <ol style="margin:6px 0 0 1.2em; padding:0" class="small">
+            <li>右上のボタンから自分の名前を選ぶ（初回だけ）</li>
+            <li>まず実力テストで自分の実力を測ろう。言語・非言語20分ずつ、制限時間は２０分。1問ごとの時間制限はありません。</li>
+            <li>今日のミッションは受験日から逆算した1日の目安です。ミッションを終えたらその日は完了</li>
+            <li>演習で分野ごとに解き方を覚える</li>
+            <li>間違えた問題は復習タブで間隔をあけて解き直す（忘却曲線に沿って復習できます）</li>
+            <li>本番タブでフル模試・30分チャレンジに挑戦。解いた結果は成績タブでふり返れる</li>
+          </ol>
+        </div>
+
+        <div id="placementCard"></div>
+
         <div class="axis-banner" id="pointBanner" role="button" tabindex="0" aria-label="SPIのポイント（タップで次のポイントへ）">
           <div class="k">SPIのポイント</div>
           <div class="point-rot" id="pointRot">
@@ -278,26 +298,7 @@
           </div>
         </div>
 
-        <div class="card">
-          <h2>このアプリの使い方</h2>
-          <ol style="margin:6px 0 0 1.2em; padding:0" class="small">
-            <li>右上のボタンから自分の名前を選ぶ（初回だけ）</li>
-            <li><span style="display:block">まず実力テストで自分の実力を測ろう。</span><span style="display:block">言語・非言語20分ずつ、制限時間は２０分。</span>1問ごとの時間制限はありません。</li>
-            <li><span style="display:block">今日のノルマは受験日から逆算した1日の目安です。</span>ノルマを終えたらその日は完了</li>
-            <li>演習で分野ごとに解き方を覚える</li>
-            <li>間違えた問題は復習タブで間隔をあけて解き直す（忘却曲線に沿って復習できます）</li>
-            <li><span style="display:block">本番タブでフル模試・30分チャレンジに挑戦。</span>解いた結果は成績タブでふり返れる</li>
-          </ol>
-        </div>
-
-        <button class="count-card" id="countCard" type="button">
-          <span class="count-main" id="countMain"></span>
-          <span class="count-sub" id="countSub"></span>
-          <span class="count-hint">タップで受験日を変更</span>
-        </button>
-
         <div id="placementRoot"></div>
-        <div id="placementCard"></div>
         <div id="quotaCard"></div>
 
         <div class="stat-row">
@@ -479,7 +480,12 @@ var SUPABASE_URL = "https://plihttvpsdxwuxdinunt.supabase.co";
 var SUPABASE_ANON_KEY = "sb_publishable_ANKC9dvllRZ22x0AvF3dCg_zxGJoVBF";
 var SUPABASE_TABLE = "spi_results";
 var SUPABASE_STUDENTS_TABLE = "spi_students";
-var SUPPORTER_PASSCODE = "senku0630";  // 支援者用一覧のパスコード（ここで変更可）
+var SUPPORTER_PASS_HASH = "81ee173c3df88e0bf68bcc805d96ca2fec41a98943e9fc964ad31f6a84c8d29e";  // 支援者用一覧パスコードのSHA-256ハッシュ（平文は保持しない）
+function sha256Hex(str){
+  return crypto.subtle.digest("SHA-256", new TextEncoder().encode(str)).then(function(buf){
+    return Array.prototype.map.call(new Uint8Array(buf), function(b){ return b.toString(16).padStart(2,"0"); }).join("");
+  });
+}
 
 /* フル模試のセクション制限時間（分） */
 var MOCK_TIME_MIN = { "言語": 35, "非言語": 35 };
@@ -838,7 +844,7 @@ function renderCountdown(){
   sub.textContent = s;
 }
 
-/* ================= 実力テスト結果・1日のノルマ計算 ================= */
+/* ================= 実力テスト結果・1日のミッション計算 ================= */
 function jstDateOf(iso){
   var d = new Date(iso); if (isNaN(d.getTime())) return "";
   var j = new Date(d.getTime() + (d.getTimezoneOffset() + 540) * 60000);
@@ -848,7 +854,7 @@ function latestPlacementFrom(atts){
   for (var i = atts.length - 1; i >= 0; i--) if (atts[i].mode === "実力テスト") return atts[i];
   return null;
 }
-/* ノルマ計算：目標総量 ＝ 全問1周 ＋ 苦手分野（最新の実力テストで正答率60%未満）の2周目。
+/* ミッション計算：目標総量 ＝ 全問1周 ＋ 苦手分野（最新の実力テストで正答率60%未満）の2周目。
    進捗は「必要回数まで解いた回数」で数える（苦手分野は2回解いて初めて2周目完了）。
    計算日数 ＝ 受験日 − 今日（受験日当日を含めず、前日までに終わる計算）。 */
 function quotaInfoFor(atts, examDateStr){
@@ -1317,7 +1323,7 @@ function startPlacement(){
   var root = $("placementRoot");
   root.innerHTML = '<div class="card"><h2>実力テスト</h2>' +
     '<p class="small" style="margin-top:0">言語（20分・20問）→ 非言語（20分・20問）の順に解きます。<b>1問ごとの時間制限はありません</b>。制限時間はセクションごとに20分で、時間切れになるとそのセクションは終了し、未解答の問題は未解答として次へ進みます。</p>' +
-    '<p class="small muted">分野が偏らないよう各分野から均等に出題します。分からない問題は「捨てる」か「後回し」で進んでOK。結果から分野ごとの正答率と苦手分野が分かり、1日のノルマに反映されます。</p>' +
+    '<p class="small muted">分野が偏らないよう各分野から均等に出題します。分からない問題は「捨てる」か「後回し」で進んでOK。結果から分野ごとの正答率と苦手分野が分かり、1日のミッションに反映されます。</p>' +
     '<button class="btn block" type="button" id="plGo">言語セクションをスタート</button>' +
     '<button class="btn sub block" type="button" id="plCancel" style="margin-top:10px">やめる</button></div>';
   window.scrollTo(0, 0);
@@ -1380,8 +1386,8 @@ function finishPlacement(nonSum){
     var weak = weakCats.indexOf(c) >= 0;
     h += '<div class="bar-row"><span>' + esc(c) + (weak ? ' <span class="chip red">苦手</span>' : "") + '</span><div class="bar-track"><div class="bar-fill' + (weak ? " bad" : (r >= 70 ? " good" : "")) + '" style="width:' + r + '%"></div></div><span>' + r + '%</span></div>';
   });
-  if (weakCats.length) h += '<div class="notice" style="margin-top:12px"><b>苦手分野（正答率60%未満）：</b>' + weakCats.map(esc).join("、") + '<br><span class="small">この分野は1日のノルマに2周目として組み込まれました。</span></div>';
-  else h += '<div class="notice ok" style="margin-top:12px"><b>苦手分野はありませんでした。</b><br><span class="small">全分野60%以上です。ノルマは全問題1周で計算します。</span></div>';
+  if (weakCats.length) h += '<div class="notice" style="margin-top:12px"><b>苦手分野（正答率60%未満）：</b>' + weakCats.map(esc).join("、") + '<br><span class="small">この分野は1日のミッションに2周目として組み込まれました。</span></div>';
+  else h += '<div class="notice ok" style="margin-top:12px"><b>苦手分野はありませんでした。</b><br><span class="small">全分野60%以上です。ミッションは全問題1周で計算します。</span></div>';
   h += '<button class="btn block" type="button" id="plDone" style="margin-top:6px">ホームに戻る</button></div>';
   root.innerHTML = h;
   window.scrollTo(0, 0);
@@ -1389,20 +1395,20 @@ function finishPlacement(nonSum){
   updateReviewBadge();
 }
 
-/* ================= ホーム：実力テスト／ノルマのカード ================= */
+/* ================= ホーム：実力テスト／ミッションのカード ================= */
 function renderPlacementCard(){
   var el = $("placementCard"); if (!el) return;
   var pl = currentStudent() ? latestPlacementFrom(myAttempts()) : null;
   if (!pl) {
     el.innerHTML = '<div class="card"><h2>実力テスト</h2>' +
-      '<p class="small" style="margin:0 0 12px"><b>まず実力テストを受けよう。</b>言語・非言語を20分ずつ解いて分野ごとの実力を測ると、苦手分野が分かり、1日のノルマに2周目として反映されるよ。1問ごとの時間制限はありません。</p>' +
+      '<p class="small" style="margin:0 0 12px"><b>まず実力テストを受けよう。</b>言語・非言語を20分ずつ解いて分野ごとの実力を測ると、苦手分野が分かり、1日のミッションに2周目として反映されるよ。1問ごとの時間制限はありません。</p>' +
       '<button class="btn block" type="button" id="plStartBtn">実力テストを受ける</button></div>';
   } else {
     var secs = pl.sections || {};
     function rt(sec){ var x = secs[sec]; if (!x) return "—"; var t = x.total || x.answered || 0; return t ? Math.round(x.correct / t * 100) + "%" : "—"; }
     var h = '<div class="card"><h2>実力テスト結果（' + fmtDate(pl.date) + '）</h2>';
     h += '<div class="row wrap" style="gap:8px"><span class="chip">言語 ' + rt("言語") + '</span><span class="chip">非言語 ' + rt("非言語") + '</span><span class="chip grey">平均 ' + (pl.avgSec || 0) + '秒/問</span></div>';
-    if (pl.weakCats && pl.weakCats.length) h += '<p class="small" style="margin:10px 0 0">苦手分野：' + pl.weakCats.map(esc).join("、") + '<br><span class="muted">ノルマにはこの分野の2周目が含まれています。</span></p>';
+    if (pl.weakCats && pl.weakCats.length) h += '<p class="small" style="margin:10px 0 0">苦手分野：' + pl.weakCats.map(esc).join("、") + '<br><span class="muted">ミッションにはこの分野の2周目が含まれています。</span></p>';
     else h += '<p class="small muted" style="margin:10px 0 0">苦手分野（正答率60%未満）はありませんでした。</p>';
     h += '<button class="btn sub block" type="button" id="plStartBtn" style="margin-top:12px">もう一度測る</button></div>';
     el.innerHTML = h;
@@ -1414,28 +1420,27 @@ function renderQuotaCard(){
   var el = $("quotaCard"); if (!el) return;
   if (!currentStudent()) { el.innerHTML = ""; return; }
   var info = quotaInfoFor(myAttempts(), myExamDate());
-  if (!info) { el.innerHTML = '<div class="card"><h2>今日のノルマ</h2><p class="small muted" style="margin:0">問題データを読み込み中…</p></div>'; return; }
+  if (!info) { el.innerHTML = '<div class="card"><h2>今日のミッション</h2><p class="small muted" style="margin:0">問題データを読み込み中…</p></div>'; return; }
   var pct = info.totalGoal ? Math.round(info.done / info.totalGoal * 100) : 0;
   var bar = '<div class="bar-track" style="margin-top:10px"><div class="bar-fill" style="width:' + pct + '%"></div></div>' +
     '<p class="tiny muted" style="margin:4px 0 0">全体の進捗：' + info.done + " / " + info.totalGoal + "問（" + pct + "%）　残り " + info.remaining + "問</p>";
-  var h = '<div class="card"><h2>今日のノルマ</h2>';
+  var h = '<div class="card"><h2>今日のミッション</h2>';
   if (info.days <= 0) {
-    h += '<p class="small" style="margin:0">受験日当日か、受験日を過ぎています。ノルマは受験日前日までの計算で終了しました。</p>' + bar;
+    h += '<p class="small" style="margin:0">受験日当日か、受験日を過ぎています。ミッションは受験日前日までの計算で終了しました。</p>' + bar;
   } else if (info.remaining <= 0) {
     h += '<div class="notice ok" style="margin:0"><b>目標の全問題を解き終えました！</b></div>' + bar;
   } else {
     var remainToday = Math.max(0, info.quota - info.todayDone);
     if (remainToday <= 0) {
-      h += '<div class="notice ok" style="margin:0 0 4px"><b>今日のノルマ達成！</b>新規 ' + info.todayDone + '問を解きました。おつかれさま。</div>';
+      h += '<div class="notice ok" style="margin:0 0 4px"><b>今日のミッション達成！</b>新規 ' + info.todayDone + '問を解きました。おつかれさま。</div>';
     } else {
       var mins = Math.max(1, Math.round(remainToday * info.avgSec / 60));
-      h += '<p style="margin:0;font-size:1.05rem">今日のノルマ：新規 <b style="font-size:1.6rem">' + info.quota + '</b> 問（あと <b>' + remainToday + '</b> 問・約 ' + mins + '分）</p>';
+      h += '<p style="margin:0;font-size:1.05rem">今日のミッション：新規 <b style="font-size:1.6rem">' + info.quota + '</b> 問（あと <b>' + remainToday + '</b> 問・約 ' + mins + '分）</p>';
       h += '<p class="small muted" style="margin:4px 0 0">今日すでに新規 ' + info.todayDone + '問を解いています。</p>';
     }
     h += bar;
     h += '<p class="small" style="margin:10px 0 0">別枠：今日の復習 <b>' + reviewDueCount() + '</b> 問（復習タブで解き直そう）</p>';
-    h += '<p class="tiny muted" style="margin:6px 0 0">残り ' + info.remaining + "問 ÷ 残り " + info.days + '日（受験日前日まで）で毎日自動計算。遅れが出ても残り日数で割り直すので、平準化されます。</p>';
-    if (!info.hasPlacement) h += '<p class="tiny muted" style="margin:4px 0 0">※いまは全問題1周分で計算中。実力テストを受けると苦手分野の2周目が加わります。</p>';
+
   }
   h += "</div>";
   el.innerHTML = h;
@@ -1945,8 +1950,10 @@ openSupporterGate();
 $("passInput").addEventListener("keydown", function(e){ if (e.key === "Enter") $("passBtn").click(); });
 $("supporterCloseBtn").addEventListener("click", function(){ $("supporterModal").classList.remove("open");});
 $("passBtn").addEventListener("click", function(){
-if ($("passInput").value === SUPPORTER_PASSCODE) { renderSupporter();}
+sha256Hex($("passInput").value).then(function(h){
+if (h === SUPPORTER_PASS_HASH) { renderSupporter();}
 else { $("passErr").textContent = "パスコードが違います";}
+}).catch(function(){ $("passErr").textContent = "パスコードが違います"; });
 });
 function summarizeAttempts(atts){
 var last = atts.length? (atts[atts.length-1].date || atts[atts.length-1].created_at): null;
@@ -1981,9 +1988,9 @@ if (sum.quotaSnap) {
 var qpct = sum.quotaSnap.goal ? Math.round(sum.quotaSnap.done / sum.quotaSnap.goal * 100) : 0;
 var qToday = "";
 if (sum.quotaDate && jstDateOf(sum.quotaDate) === jstTodayStr() && typeof sum.quotaSnap.quota === "number") {
-qToday = sum.quotaSnap.todayDone >= sum.quotaSnap.quota ? "／今日：ノルマ達成" : "／今日：あと" + (sum.quotaSnap.quota - sum.quotaSnap.todayDone) + "問";
+qToday = sum.quotaSnap.todayDone >= sum.quotaSnap.quota ? "／今日：ミッション達成" : "／今日：あと" + (sum.quotaSnap.quota - sum.quotaSnap.todayDone) + "問";
 }
-h += '<div class="small" style="margin-top:4px">ノルマ進捗：' + qpct + "%（" + sum.quotaSnap.done + "/" + sum.quotaSnap.goal + "問）" + qToday + "</div>";
+h += '<div class="small" style="margin-top:4px">ミッション進捗：' + qpct + "%（" + sum.quotaSnap.done + "/" + sum.quotaSnap.goal + "問）" + qToday + "</div>";
 }
 if (sum.mocks.length >= 1) {
 h += '<div class="small muted">フル模試 正答数の推移：' + sum.mocks.map(function(m){ return m.totalCorrect;}).join(" → ") + "</div>";
