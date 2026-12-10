@@ -69,32 +69,37 @@
         white-space:nowrap; flex:none;
       }
       @media (max-width: 600px){
-        .topbar-in{ flex-wrap:nowrap; gap:6px; padding:8px 10px; }
-        .brand{ font-size:.92rem; }
-        .brand .brand-origin{ font-size:.54rem; }
-        .brand-days{ font-size:.67rem; padding:2px 1px; }
-        .brand-days .days-num{ font-size:1.45em; }
-        .who-chip{ padding:4px 9px; font-size:.72rem; min-height:2rem; }
+        .topbar-in{ flex-wrap:nowrap; gap:5px; padding:8px 10px; }
+        .brand{ font-size:.88rem; }
+        .brand .brand-origin{ font-size:.52rem; }
+        .brand-days{ font-size:.62rem; padding:2px 1px; }
+        .brand-days .days-num{ font-size:1.4em; }
+        .who-chip{ padding:4px 8px; font-size:.68rem; min-height:2rem; }
+        .menu-btn{ width:2.15rem; height:2.15rem; min-height:2.15rem; }
+        .menu-btn svg{ width:18px; height:18px; }
       }
       @media (max-width: 380px){
         .topbar-in{ gap:4px; padding:8px 8px; }
-        .brand{ font-size:.86rem; }
-        .brand .brand-origin{ font-size:.5rem; }
-        .brand-days{ font-size:.62rem; }
-        .who-chip{ padding:4px 8px; font-size:.68rem; }
+        .brand{ font-size:.82rem; }
+        .brand .brand-origin{ font-size:.48rem; }
+        .brand-days{ font-size:.58rem; }
+        .brand-days .days-num{ font-size:1.35em; }
+        .who-chip{ padding:4px 7px; font-size:.64rem; }
+        .menu-btn{ width:2rem; height:2rem; min-height:2rem; }
+        .menu-btn svg{ width:16px; height:16px; }
       }
 
       main{ max-width:760px; margin:0 auto; padding:18px 16px 8px; }
       .view{ display:none; }
       .view.active{ display:block; }
       #view-exam.testing > *:not(#placementRoot){ display:none !important; }
-      .drawer-tab{
-        position:fixed; left:0; top:46%; transform:translateY(-50%); z-index:55;
-        width:26px; min-height:104px; padding:10px 3px; border:none; border-radius:0 12px 12px 0;
-        background:var(--blue); color:#fff; font-size:.68rem; font-weight:700; letter-spacing:.1em;
-        writing-mode:vertical-rl; display:flex; align-items:center; justify-content:center;
-        box-shadow:var(--shadow);
+      .menu-btn{
+        display:inline-flex; align-items:center; justify-content:center;
+        width:2.5rem; height:2.5rem; min-height:2.5rem; padding:0; flex:none;
+        border:1.5px solid var(--line); background:var(--surface); color:var(--muted);
+        border-radius:10px;
       }
+      .menu-btn svg{ width:20px; height:20px; display:block; }
       .drawer-bg{ position:fixed; inset:0; background:rgba(10,18,36,.55); z-index:84; opacity:0; pointer-events:none; transition:opacity .25s ease; }
       .drawer-bg.open{ opacity:1; pointer-events:auto; }
       .drawer{
@@ -317,6 +322,32 @@
       .link-list li{ padding:10px 0; border-bottom:1px solid var(--line); }
       .link-list li:last-child{ border-bottom:none; }
       .drill-q{ font-size:2rem; font-weight:900; text-align:center; padding:22px 0 8px; }
+
+      /* ===== スマホ幅：問題画面（演習・試験・実力テスト・復習・ミス集）を詰めて1画面に収める ===== */
+      @media (max-width: 600px){
+        .hud{ top:54px; padding:8px 12px; margin-bottom:10px; }
+        .hud .nums{ font-size:.74rem; }
+        .hud .nums b{ font-size:.95rem; }
+        .time-track{ margin-top:4px; height:6px; }
+        .q15{ margin-top:6px; }
+        .q15 .lbl{ font-size:.7rem; }
+        .q15-track{ height:8px; margin-top:2px; }
+        #quizRoot .card, #examRoot .card, #placementRoot .card, #reviewRoot .card, #missRoot .card{ padding:14px 13px; }
+        .qmeta{ gap:5px; margin-bottom:6px; }
+        .qmeta .chip{ font-size:.66rem; padding:2px 8px; }
+        .qtext{ font-size:.95rem; line-height:1.55; margin:4px 0 10px; }
+        .kbd-note{ font-size:.76rem; line-height:1.5; padding:8px 10px; }
+        .passage{ font-size:.88rem; line-height:1.6; padding:10px 12px; margin-bottom:10px; max-height:40vh; }
+        .choice{ font-size:.92rem; line-height:1.5; padding:10px 12px; margin-bottom:7px; min-height:3rem; gap:8px; border-radius:12px; }
+        .elim-btn{ padding:3px 8px; font-size:.7rem; }
+        .explain{ padding:12px 13px; margin-top:10px; font-size:.92rem; line-height:1.6; }
+        .explain .verdict{ font-size:1.08rem; }
+        .explain h3{ font-size:.95rem; margin-bottom:4px; }
+        .explain ol{ margin:4px 0 4px 1.1em; }
+        #quizRoot .btn, #examRoot .btn, #placementRoot .btn, #reviewRoot .btn, #missRoot .btn{ padding:11px 14px; min-height:2.9rem; font-size:.94rem; }
+        #quizRoot .row.wrap, #examRoot .row.wrap, #placementRoot .row.wrap, #reviewRoot .row.wrap, #missRoot .row.wrap{ margin-top:10px !important; gap:8px; }
+        .source-note{ margin-top:8px; padding-top:6px; }
+      }
     </style>
   </head>
   <body>
@@ -326,6 +357,7 @@
         <div class="days-zone">
           <button class="brand-days" id="brandDays" type="button" aria-label="受験日を変更"></button>
         </div>
+        <button class="menu-btn" id="drawerOpenBtn" type="button" aria-label="使い方・参考リンク・記録を開く" aria-controls="sideDrawer" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
         <button class="who-chip" id="whoChip" type="button">名前を選ぶ</button>
       </div>
     </header>
@@ -441,7 +473,6 @@
       </section>
     </main>
 
-    <button class="drawer-tab" type="button" id="drawerOpenBtn" aria-label="使い方・参考リンク・記録を開く" aria-controls="sideDrawer" aria-expanded="false">使い方・リンク・記録</button>
     <div class="drawer-bg" id="drawerBg"></div>
     <aside class="drawer" id="sideDrawer" aria-label="使い方・参考リンク・記録" aria-hidden="true">
       <div class="drawer-head">
