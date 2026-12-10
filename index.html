@@ -324,7 +324,7 @@
             <button class="btn block" type="button" data-goto="practice">演習</button>
             <button class="btn block sub" type="button" data-goto="exam">試験に挑戦</button>
           </div>
-          <p class="small muted" style="margin:12px 0 0">迷ったら「今日のおすすめ」の順に進めればOK。分野ごとの目安（言語15秒・計算30秒・推論60秒）を目安に進めていこう。</p>
+          <p class="small muted" style="margin:12px 0 0">迷ったら「今日のおすすめ」の順に進めればOK。1問の目安は問題ごとに違うよ（言語15秒・計算30秒・推論60秒）。バーが色づいたら次に進む合図。</p>
         </div>
 
         <div class="card">
@@ -383,7 +383,7 @@
           <div class="card">
             <h2>試験の進め方</h2>
             <ul class="small" style="margin:6px 0 0 1.2em; padding:0">
-              <li>各問題に目安バーが出る。分野ごとの目安（言語15秒・計算30秒・推論など60秒）を超えて色が変わったら、次に進む合図（自動では進まない）</li>
+              <li>各問題に目安バーが出るよ。目安は問題ごとに違う（言語15秒・計算30秒・推論など60秒）。色が変わったら次に進む合図（自動では進まない）</li>
               <li>分からない問題はスキップして次へ進もう</li>
               <li>画面上部に残り時間と「このペースで何問解けるか」を常時表示するよ</li>
             </ul>
@@ -1790,7 +1790,7 @@ $("chLangBtn").disabled =!hasL; $("chNonBtn").disabled =!hasN;
 }
 function paceGuideHTML(section, min, count){
 return '<div class="card"><h2>時間配分の目安</h2>' +
-'<p class="small" style="margin-top:0">' + esc(section) + "：" + count + "問を" + min + "分で解く想定。1問の平均は約" + (count? Math.round(min*60/count): "-") + "秒だけど、<b>目安の秒数（言語15秒・計算30秒・推論60秒）を超えて見通しが立たなければスキップ</b>しよう。</p>" +
+'<p class="small" style="margin-top:0">' + esc(section) + "：" + count + "問を" + min + "分で解く想定。1問の平均は約" + (count? Math.round(min*60/count): "-") + "秒だけど、<b>バーが示す目安の秒数を超えて見通しが立たなければスキップ</b>しよう。</p>" +
 '<ul class="small" style="margin:0 0 0 1.2em;padding:0"><li>前半：得意分野・短い問題で数を稼ぐ</li><li>中盤：標準問題。目安バーが満ちたら一度区切る</li><li>後半：解ける問題を拾っていく。長文は設問を先に読む</li></ul></div>';
 }
 function startMock(m){
