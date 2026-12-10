@@ -2335,10 +2335,9 @@ return;
 }
 function rowHTML(id){
 var q = qById(id), r = store.review[id];
-var title = q ? String(q.question || "").split("\n")[0].slice(0, 42) : id;
 var overdue = r.due && r.due < today;
 return '<div class="row" style="padding:9px 0;border-bottom:1px solid var(--line);align-items:flex-start">' +
-'<div class="grow"><div class="small" style="font-weight:700">' + (q ? richHTML(title, (UNDERLINE[q.id] || {}).question) : esc(title)) + (title.length >= 42 ? "…" : "") + '</div>' +
+'<div class="grow"><div class="small" style="font-weight:700;white-space:pre-wrap">' + (q ? questionHTML(q) : esc(id)) + '</div>' + (q && q.passage ? '<div class="small" style="white-space:pre-wrap;margin-top:4px">' + passageHTML(q) + '</div>' : "") +
 '<div class="tiny muted">' + (q ? esc(q.category) + "／" : "") + "次回予定：" + (r.due ? fmtDue(r.due) : "今日") + (overdue ? "（期限を過ぎています）" : "") + '</div></div>' +
 '<span class="chip amber">段階：' + stageLabel(r) + "</span></div>";
 }
@@ -2425,9 +2424,8 @@ function renderMiss(){
     html += '<div class="card"><h2>' + esc(cat) + '（' + byCat[cat].length + '問）</h2>';
     byCat[cat].forEach(function(id){
       var q = qById(id);
-      var title = q ? String(q.question || "").split("\n")[0].slice(0, 42) : id;
       html += '<div class="row" style="padding:9px 0;border-bottom:1px solid var(--line);align-items:flex-start">' +
-        '<div class="grow"><div class="small" style="font-weight:700">' + (q ? richHTML(title, (UNDERLINE[q.id] || {}).question) : esc(title)) + (title.length >= 42 ? "…" : "") + '</div>' +
+        '<div class="grow"><div class="small" style="font-weight:700;white-space:pre-wrap">' + (q ? questionHTML(q) : esc(id)) + '</div>' + (q && q.passage ? '<div class="small" style="white-space:pre-wrap;margin-top:4px">' + passageHTML(q) + '</div>' : "") +
         '<div class="tiny muted">' + esc(cat) + "</div></div></div>";
     });
     html += "</div>";
