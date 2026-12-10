@@ -389,7 +389,7 @@
             <h2>試験の進め方</h2>
             <ul class="small" style="margin:6px 0 0 1.2em; padding:0">
               <li>各問題に15秒バーが出る。15秒で色が変わったら、次に進む合図（自動では進まない）</li>
-              <li>分からない問題は「後回し」か「捨てる」。後回しは最後にもう一度出る。捨てるとその場で未解答になる</li>
+              <li>分からない問題はスキップして次へ進もう</li>
               <li>画面上部に残り時間と「このペースで何問解けるか」を常時表示するよ</li>
             </ul>
           </div>
@@ -1159,7 +1159,6 @@ function runQuiz(root, opts){
   var startedAt = Date.now(), qStartedAt = Date.now();
   var remain = opts.timeLimitSec || null;
   var timerInt = null, q15Int = null;
-  var postponedOnce = {};
   var state = { selected: null, selectedSet: {}, textVal: "", eliminated: {}, answered: false, passageShown: false };
 
   function stopTimers(){ if (timerInt) clearInterval(timerInt); if (q15Int) clearInterval(q15Int); timerInt = q15Int = null; }
@@ -1185,7 +1184,7 @@ function runQuiz(root, opts){
   function render(){
     stopTimers();
     var q = qs[idx];
-    state = { selected: null, selectedSet: {}, textVal: "", eliminated: {}, answered: false, passageShown: !q.passage };
+    state = { selected: null, selectedSet: {}, textVal: "", eliminated: {}, answered: false, passageShown: !!q.passage && !!q.question && q.question.indexOf("述べられている") >= 0 };
     qStartedAt = Date.now();
     var isReading = !!q.passage;
     var h = hudHTML();
@@ -1202,7 +1201,7 @@ function runQuiz(root, opts){
       h += '<div class="kbd-note"><b>長文読解の進め方（教材より）：</b>まず設問を先に読んでから本文を読む。選択肢は「消す」ボタンで消去法が使えるよ（極端な表現・本文にない内容は誤答になりやすい）。</div>';
       h += '<div class="qtext" style="margin-top:12px">' + esc(q.question) + "</div>";
       h += '<button class="btn sub block" type="button" id="showPassageBtn">' + (state.passageShown ? "本文を隠す" : "本文を表示する") + "</button>";
-      h += '<div class="passage" id="passageBox" style="display:none;margin-top:12px">' + esc(q.passage) + "</div>";
+      h += '<div class="passage" id="passageBox" style="display:' + (state.passageShown ? "block" : "none") + ';margin-top:12px">' + esc(q.passage) + "</div>";
     } else {
       h += '<div class="qtext">' + esc(q.question) + "</div>";
     }
@@ -1221,8 +1220,7 @@ function runQuiz(root, opts){
     h += '<div class="row wrap" style="margin-top:14px">';
     if (opts.mode === "exam" || opts.mode === "placement") {
       h += '<button class="btn grow" type="button" id="nextBtn" disabled>回答して次へ</button>';
-      h += '<button class="btn sub" type="button" id="postponeBtn">後回し</button>';
-      h += '<button class="btn sub" type="button" id="skipBtn">捨てる</button>';
+      h += '<button class="btn sub" type="button" id="skipBtn">スキップ</button>';
     } else {
       h += '<button class="btn grow" type="button" id="answerBtn" disabled>回答する</button>';
       h += '<button class="btn sub" type="button" id="skipBtn">スキップ</button>';
@@ -1312,18 +1310,6 @@ function runQuiz(root, opts){
       if (opts.mode === "exam" || opts.mode === "placement") { submitAnswer(false); }
       else { idx++; if (idx >= qs.length) finish(false); else render(); }
     });
-    var pp = $("postponeBtn");
-    if (pp) pp.addEventListener("click", function(){
-      var q = qs[idx];
-      if (postponedOnce[q.id]) {
-        results.push({ qid: q.id, category: q.category, section: q.section, chosen: -1, correct: false, sec: (Date.now() - qStartedAt) / 1000, skipped: true });
-      } else {
-        postponedOnce[q.id] = true;
-        qs.push(q);
-        toast("後回しにしたよ。最後にもう一度出るよ");
-      }
-      idx++; if (idx >= qs.length) finish(false); else render();
-    });
     var sk = $("skipBtn");
     if (sk) sk.addEventListener("click", function(){
       if (state.answered) return;
@@ -1335,7 +1321,7 @@ function runQuiz(root, opts){
     if (qb2) qb2.addEventListener("click", function(){ stopTimers(); root.innerHTML = ""; if (opts.onQuit) opts.onQuit(); });
   }
 
-  function submitAnswer(fromPostpone){
+  function submitAnswer(){
     var q = qs[idx];
     var chosen, ok;
     if (isInputQ(q)) {
@@ -1430,7 +1416,7 @@ function startPlacement(){
   var root = $("placementRoot");
   root.innerHTML = '<div class="card"><h2>実力テスト</h2>' +
     '<p class="small" style="margin-top:0">言語（20分・20問）→ 非言語（20分・20問）の順に解きます。<b>1問ごとの時間制限はありません</b>。制限時間はセクションごとに20分で、時間切れになるとそのセクションは終了し、未解答の問題は未解答として次へ進みます。</p>' +
-    '<p class="small muted">分野が偏らないよう各分野から均等に出題します。分からない問題は「捨てる」か「後回し」で進んでOK。結果から分野ごとの正答率と苦手分野が分かり、1日のミッションに反映されます。</p>' +
+    '<p class="small muted">分野が偏らないよう各分野から均等に出題します。分からない問題はスキップで進んでOK。結果から分野ごとの正答率と苦手分野が分かり、1日のミッションに反映されます。</p>' +
     '<button class="btn block" type="button" id="plGo">言語セクションをスタート</button>' +
     '<button class="btn sub block" type="button" id="plCancel" style="margin-top:10px">やめる</button></div>';
   window.scrollTo(0, 0);
@@ -1648,8 +1634,8 @@ $("chLangBtn").disabled =!hasL; $("chNonBtn").disabled =!hasN;
 }
 function paceGuideHTML(section, min, count){
 return '<div class="card"><h2>時間配分の目安</h2>' +
-'<p class="small" style="margin-top:0">' + esc(section) + "：" + count + "問を" + min + "分で解く想定。1問の平均は約" + (count? Math.round(min*60/count): "-") + "秒だけど、<b>15秒考えて見通しが立たなければ後回し</b>にしよう。</p>" +
-'<ul class="small" style="margin:0 0 0 1.2em;padding:0"><li>前半：得意分野・短い問題で数を稼ぐ</li><li>中盤：標準問題。15秒バーが満ちたら一度区切る</li><li>後半：後回しに戻る。長文は設問を先に読む</li></ul></div>';
+'<p class="small" style="margin-top:0">' + esc(section) + "：" + count + "問を" + min + "分で解く想定。1問の平均は約" + (count? Math.round(min*60/count): "-") + "秒だけど、<b>15秒考えて見通しが立たなければスキップ</b>しよう。</p>" +
+'<ul class="small" style="margin:0 0 0 1.2em;padding:0"><li>前半：得意分野・短い問題で数を稼ぐ</li><li>中盤：標準問題。15秒バーが満ちたら一度区切る</li><li>後半：解ける問題を拾っていく。長文は設問を先に読む</li></ul></div>';
 }
 function startMock(m){
 if (!requireName()) return;
