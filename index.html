@@ -1212,7 +1212,6 @@ function explanationHTML(q, ok){
   if (q.explanation) h += '<div style="margin-top:6px;white-space:pre-wrap">' + esc(q.explanation) + "</div>";
   var fid = q.formulaId || FORMULA_BY_CAT[q.category];
   if (fid) h += '<div style="margin-top:10px"><button class="btn ghost sm" type="button" data-formula="' + fid + '">公式集で確認する</button></div>';
-  if (q.verifyNote) h += '<div class="source-note">注記：' + esc(q.verifyNote) + "</div>";
   var sl = sourceLine(q); if (sl) h += '<div class="source-note">' + esc(sl) + "</div>";
   return h + "</div>";
 }
@@ -1262,7 +1261,6 @@ function runQuiz(root, opts){
     if (q.verifyNote && q.verifyNote.indexOf("図表あり") === 0) h += '<span class="chip grey">図表あり（数値は問題文に転記）</span>';
     if (opts.mode === "review") { var r = store.review[q.id]; if (r && !r.graduated) h += '<span class="chip amber">復習の段階：' + stageLabel(r) + "</span>"; }
     h += "</div>";
-    if (q.verifyNote) h += '<div class="tiny muted" style="margin-bottom:6px">注記：' + esc(q.verifyNote) + "</div>";
     if (isReading) {
       h += '<div class="kbd-note"><b>長文読解の進め方（教材より）：</b>まず設問を先に読んでから本文を読む。選択肢は「消す」ボタンで消去法が使えるよ（極端な表現・本文にない内容は誤答になりやすい）。</div>';
       h += '<div class="qtext" style="margin-top:12px">' + questionHTML(q) + "</div>";
