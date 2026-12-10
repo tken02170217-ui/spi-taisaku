@@ -98,23 +98,20 @@
         border-radius:var(--radius); padding:20px; margin-bottom:14px; box-shadow:var(--shadow);
       }
       .axis-banner .k{ font-size:.75rem; font-weight:700; letter-spacing:.14em; opacity:.85; }
-      .axis-banner p{ margin:6px 0 0; font-size:1.02rem; font-weight:700; line-height:1.7; }
-      .axis-banner .point{ opacity:0; animation:pointIn .55s ease-out forwards; }
-      .axis-banner .point.d1{ animation-delay:.1s; }
-      .axis-banner .point.d2{ animation-delay:.5s; }
-      .axis-banner .point.d3{ animation-delay:.9s; }
-      .axis-banner .point.d4{ animation-delay:1.3s; }
-      @keyframes pointIn{ from{ opacity:0; transform:translateY(10px); } to{ opacity:1; transform:translateY(0); } }
-      @media (prefers-reduced-motion: reduce){ .axis-banner .point{ animation:none; opacity:1; } }
-      .point-list{ list-style:none; margin:16px 0 0; padding:14px 0 0; border-top:1px solid rgba(255,255,255,.35); }
-      .point-list li{ position:relative; padding-left:1.1em; margin-bottom:14px; font-size:.98rem; font-weight:700; line-height:1.75; }
-      .point-list li:last-child{ margin-bottom:2px; }
-      .point-list li::before{ content:"・"; position:absolute; left:0; top:0; }
-      .point-list .pl{ display:block; }
+      .axis-banner{ cursor:pointer; }
+      .point-rot{ display:grid; margin-top:8px; }
+      .point-slide{ grid-area:1/1; margin:0; font-size:1.02rem; font-weight:700; line-height:1.75; opacity:0; visibility:hidden; transition:opacity .6s ease, visibility 0s linear .6s; }
+      .point-slide.on{ opacity:1; visibility:visible; transition:opacity .6s ease; }
+      .point-slide .pl{ display:block; }
+      .point-dots{ display:flex; gap:4px; justify-content:center; margin-top:12px; }
+      .point-dots button{ width:28px; height:28px; min-height:28px; border:none; border-radius:50%; background:transparent; padding:0; position:relative; }
+      .point-dots button::after{ content:""; position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:9px; height:9px; border-radius:50%; background:rgba(255,255,255,.45); transition:background .3s, transform .3s; }
+      .point-dots button.on::after{ background:#fff; transform:translate(-50%,-50%) scale(1.25); }
+      @media (prefers-reduced-motion: reduce){ .point-slide, .point-slide.on{ transition:none; } .point-dots button::after{ transition:none; } }
 
       .count-card{ display:block; width:100%; text-align:left; background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:16px 18px; box-shadow:var(--shadow); margin-bottom:14px; color:var(--ink); }
-      .count-main{ display:block; font-size:1.12rem; font-weight:900; }
-      .count-main b{ font-size:2.1rem; color:var(--blue); line-height:1.1; }
+      .count-main{ display:block; font-size:.95rem; font-weight:700; }
+      .count-main b{ font-size:4.6rem; font-weight:900; color:var(--blue); line-height:1.05; vertical-align:-.08em; margin:0 .06em; }
       .count-sub{ display:block; color:var(--muted); font-size:.82rem; margin-top:2px; }
       .count-hint{ display:block; color:var(--blue); font-size:.72rem; font-weight:700; margin-top:6px; }
 
@@ -258,14 +255,20 @@
 
     <main>
       <section class="view" id="view-home">
-        <div class="axis-banner">
+        <div class="axis-banner" id="pointBanner" role="button" tabindex="0" aria-label="SPIのポイント（タップで次のポイントへ）">
           <div class="k">SPIのポイント</div>
-          <p class="point d1">SPIで高得点を取るポイントは、制限時間内になるべく多くの問題を解くことです。そのため、練習段階から本番の時間配分を意識して問題を解きましょう。</p>
-          <ul class="point-list">
-            <li class="point d2"><span class="pl">SPIで高得点を取るためには、苦手分野の克服が必須です。</span><span class="pl">苦手な問題は重点的に復習しましょう。</span></li>
-            <li class="point d3"><span class="pl">練習段階から本番の時間配分を意識して問題を解くことも、</span><span class="pl">有効な対策です。</span></li>
-            <li class="point d4"><span class="pl">能力検査では、出題されるレベルの語句や数学の公式などを覚えておくことが重要です。</span><span class="pl">公式を覚えておくと一瞬で解ける問題も多くあります。</span></li>
-          </ul>
+          <div class="point-rot" id="pointRot">
+            <p class="point-slide on"><span class="pl">①SPIで高得点を取るポイントは、制限時間内になるべく多くの問題を解くことです。</span><span class="pl">そのため、練習段階から本番の時間配分を意識して問題を解きましょう。</span></p>
+            <p class="point-slide" aria-hidden="true"><span class="pl">②SPIで高得点を取るためには、苦手分野の克服が必須です。</span><span class="pl">苦手な問題は重点的に復習しましょう。</span></p>
+            <p class="point-slide" aria-hidden="true"><span class="pl">③練習段階から本番の時間配分を意識して問題を解くことも、</span><span class="pl">有効な対策です。</span></p>
+            <p class="point-slide" aria-hidden="true"><span class="pl">④能力検査では、出題されるレベルの語句や数学の公式などを覚えておくことが重要です。</span><span class="pl">公式を覚えておくと一瞬で解ける問題も多くあります。</span></p>
+          </div>
+          <div class="point-dots" id="pointDots">
+            <button type="button" class="on" aria-label="ポイント1"></button>
+            <button type="button" aria-label="ポイント2"></button>
+            <button type="button" aria-label="ポイント3"></button>
+            <button type="button" aria-label="ポイント4"></button>
+          </div>
         </div>
 
         <div class="card">
@@ -273,7 +276,7 @@
           <ol style="margin:6px 0 0 1.2em; padding:0" class="small">
             <li>右上のボタンから自分の名前を選ぶ（初回だけ）</li>
             <li>演習で分野ごとに解き方を覚える</li>
-            <li>間違えた問題は復習タブで間隔をあけて解き直す。<br>忘却曲線に沿って復習タブに表示されます</li>
+            <li>間違えた問題は復習タブで間隔をあけて解き直す<br>（忘却曲線に沿って復習できます）</li>
             <li>本番タブでフル模試・30分チャレンジに挑戦。解いた結果は成績タブでふり返れる</li>
           </ol>
         </div>
@@ -788,7 +791,7 @@ function migrateReviewSchedule(){
   if (changed) save();
 }
 
-/* ================= 試験日カウントダウン ================= */
+/* ================= 受験日カウントダウン ================= */
 var EXAM_DATE_DEFAULT = "2027-01-11";
 var EXAM_PERIOD_START = "2026-12-18";
 function jstTodayStr(){
@@ -801,7 +804,6 @@ function dayDiffStr(fromStr, toStr){
   return Math.round((Date.UTC(Number(b[0]), Number(b[1]) - 1, Number(b[2])) - Date.UTC(Number(a[0]), Number(a[1]) - 1, Number(a[2]))) / 86400000);
 }
 function fmtDateJp(s){ var p = s.split("-"); return Number(p[1]) + "月" + Number(p[2]) + "日"; }
-function fmtDateShort(s){ var p = s.split("-"); return Number(p[1]) + "/" + Number(p[2]); }
 function myExamDate(){
   var s = currentStudent();
   if (s && store.examDates && store.examDates[s.id]) return store.examDates[s.id];
@@ -813,11 +815,11 @@ function renderCountdown(){
   var today = jstTodayStr();
   var target = myExamDate();
   var d = dayDiffStr(today, target);
-  if (d > 0) main.innerHTML = "試験日（" + fmtDateShort(target) + "）まであと <b>" + d + "</b> 日";
-  else if (d === 0) main.innerHTML = "今日が試験日です";
-  else main.innerHTML = "試験日（" + fmtDateShort(target) + "）は過ぎました";
-  var s = "受験日：" + fmtDateJp(target);
-  if (today >= EXAM_PERIOD_START && today <= EXAM_DATE_DEFAULT) s += "／受験期間中です";
+  if (d > 0) main.innerHTML = "受験日まであと <b>" + d + "</b> 日";
+  else if (d === 0) main.innerHTML = "今日が受験日です";
+  else main.innerHTML = "受験日は過ぎました";
+  var s = "";
+  if (today >= EXAM_PERIOD_START && today <= EXAM_DATE_DEFAULT) s = "受験期間中です";
   sub.textContent = s;
 }
 
@@ -1787,6 +1789,43 @@ toast("記録を読み込んだよ");
 };
 rd.readAsText(f); e.target.value = "";
 });
+/* ================= SPIのポイント：ローテーション表示 ================= */
+(function(){
+  var slides = Array.prototype.slice.call(document.querySelectorAll(".point-slide"));
+  var dots = Array.prototype.slice.call(document.querySelectorAll("#pointDots button"));
+  var banner = $("pointBanner");
+  if (!slides.length) return;
+  var idx = 0, timer = null;
+  function show(n){
+    idx = ((n % slides.length) + slides.length) % slides.length;
+    slides.forEach(function(s, i){
+      var on = i === idx;
+      s.classList.toggle("on", on);
+      if (on) s.removeAttribute("aria-hidden"); else s.setAttribute("aria-hidden", "true");
+    });
+    dots.forEach(function(d, i){ d.classList.toggle("on", i === idx); });
+  }
+  function start(){
+    stop();
+    timer = setInterval(function(){ show(idx + 1); }, 5000);
+  }
+  function stop(){ if (timer) { clearInterval(timer); timer = null; } }
+  dots.forEach(function(d, i){
+    d.addEventListener("click", function(e){ e.stopPropagation(); show(i); start(); });
+  });
+  if (banner) {
+    banner.addEventListener("click", function(){ show(idx + 1); start(); });
+    banner.addEventListener("keydown", function(e){
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); show(idx + 1); start(); }
+    });
+  }
+  document.addEventListener("visibilitychange", function(){
+    if (document.hidden) stop(); else start();
+  });
+  show(0);
+  start();
+})();
+
 /* ================= 初期化 ================= */
 migrateReviewSchedule();
 renderFormulas();
