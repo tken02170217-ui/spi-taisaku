@@ -306,8 +306,6 @@
           <h2>すぐに始める</h2>
           <div class="grid2 eq">
             <button class="btn block" type="button" data-goto="practice">分野別演習</button>
-            <button class="btn block green" type="button" id="homeVocabBtn">語彙カード</button>
-            <button class="btn block warn" type="button" id="homeDrillBtn">暗算ドリル</button>
             <button class="btn block sub" type="button" data-goto="exam">本番形式に挑戦</button>
           </div>
           <p class="small muted" style="margin:12px 0 0">迷ったら「今日のおすすめ」の順に進めればOK。1問15秒を目安に進めていこう。</p>
@@ -344,14 +342,8 @@
 
       <section class="view" id="view-practice">
         <h1 class="page-title display">演習</h1>
-        <p class="lead">分野ごとに解法パターンを覚える場所。解いた直後に解説が出るよ。</p>
         <div id="practiceMenu">
-          <div class="grid2" style="margin-bottom:6px">
-            <button class="btn block" type="button" id="vocabStartBtn">語彙暗記モード</button>
-            <button class="btn block warn" type="button" id="drillStartBtn">暗算ドリル</button>
-          </div>
-          <p class="small muted">語彙は1日10〜20語、類義語・対義語をペアで覚えるのが教材のやり方。暗算は割合・分数⇔％・比を5分で何問解けるか測るよ。</p>
-          <div class="row" style="margin:14px 0 4px">
+          <div class="row" style="margin:0 0 4px">
             <span class="small" style="font-weight:700">1回の問題数</span>
             <select id="setSize" style="width:auto; min-height:2.6rem">
               <option value="5">5問</option>
@@ -365,7 +357,6 @@
 
       <section class="view" id="view-exam">
         <h1 class="page-title display">本番形式</h1>
-        <p class="lead">言語と非言語は混ぜない。セクションごとにタイマーを分けて、本番の時間配分そのままで練習するよ。</p>
         <div id="examMenu">
           <div class="card">
             <h2>フル模試（軸）</h2>
@@ -580,7 +571,7 @@ var FORMULAS = [
   { id:"f-nigo", title:"言語の型（二語の関係）", items:[
     { f:"同義／反義／包含（上位・下位）／部分と全体／原因と結果／道具と用途／場所と行為、のどれかで2語の関係を判定する", ex:"" }
   ]},
-  { id:"f-anzan", title:"暗算の型（教材の暗算ルーティン対応）", items:[
+  { id:"f-anzan", title:"暗算の型", items:[
     { f:"分数⇔％：1/2＝50％、1/4＝25％、1/5＝20％、3/5＝60％、1/8＝12.5％", ex:"" },
     { f:"×0.8＝×8÷10、×1.2＝×12÷10 のように整数化してから割る", ex:"" }
   ]}
@@ -950,10 +941,8 @@ function renderHome(){
   var rec = [];
   var rv = reviewDueCount();
   if (rv > 0) rec.push({ t:"今日の復習を片づけよう", d:"今日が期限の復習が " + rv + " 問あるよ。正解すると次の間隔が伸びていくよ。", tab:"review", btn:"復習タブへ" });
-  if (bank.vocab.length) rec.push({ t:"今日の語彙セット", d:"語彙 " + Math.min(15, bank.vocab.length) + " 語を類義語・対義語ペアで確認しよう（1日10〜20語が目安）。", act:"vocab", btn:"語彙カードを開く" });
   var weak = weakestCategory();
   if (weak && bankCount(null, weak) > 0) rec.push({ t:"苦手分野を攻める：" + weak, d:"いちばん正答率が低い分野だよ。解法パターンを解説で確認しながら解こう。", act:"cat:"+weak, btn:"この分野を演習" });
-  rec.push({ t:"暗算ドリル", d:"割合・分数⇔％・比の暗算は毎日5分。120×0.8、250×1.2 のような頻出計算を速くしよう。", act:"drill", btn:"ドリル開始" });
   if (!rec.length) rec.push({ t:"まずは演習から", d:"分野別演習で解法パターンを覚えよう。", tab:"practice", btn:"演習タブへ" });
   $("todayRec").innerHTML = rec.map(function(r, i){
     return '<div class="rec-row" style="' + (i<rec.length-1 ? "border-bottom:1px solid var(--line);" : "") + '">' +
@@ -964,9 +953,7 @@ function renderHome(){
     b.addEventListener("click", function(){
       var r = rec[Number(b.dataset.rec)];
       if (r.tab) { goTab(r.tab); return; }
-      if (r.act === "vocab") startVocab();
-      else if (r.act === "drill") { goTab("practice"); startDrill($("quizRoot")); }
-      else if (r.act && r.act.indexOf("cat:")===0) { goTab("practice"); startPractice(r.act.slice(4)); }
+      if (r.act && r.act.indexOf("cat:")===0) { goTab("practice"); startPractice(r.act.slice(4)); }
     });
   });
   renderPlacementCard();
@@ -996,9 +983,6 @@ $("examDateResetBtn").addEventListener("click", function(){
   toast("受験日を初期値（1月11日）に戻したよ");
 });
 $("examDateCloseBtn").addEventListener("click", function(){ $("examDateModal").classList.remove("open"); });
-$("homeVocabBtn").addEventListener("click", function(){ goTab("practice"); startVocab(); });
-$("homeDrillBtn").addEventListener("click", function(){ goTab("practice"); startDrill($("quizRoot"), function(){ goTab("home"); }); });
-
 /* 参考リンク集（外部リンクは新しいタブで開く） */
 $("refLinks").innerHTML = REF_LINK_GROUPS.map(function(g, gi){
   return '<h3' + (gi === 0 ? ' style="margin-top:2px"' : "") + ">" + esc(g.title) + '</h3><ul class="link-list">' + g.links.map(function(l){
@@ -1538,131 +1522,6 @@ extra: "間違えた問題は復習タブでもう一度解けるよ。" + (skN 
 }
 });
 }
-
-/* ================= 語彙暗記 ================= */
-var vocabState = null;
-function startVocab(){
-if (!requireName()) return;
-goTab("practice");
-$("practiceMenu").classList.add("hidden");
-var root = $("quizRoot");
-if (!bank.vocab.length) {
-root.innerHTML = '<div class="notice"><b>語彙カード用のデータはこのバンクには含まれていません：</b>語彙の暗記は、演習の「熟語の意味」「語句の用法」分野の問題で進めてね（教材の語彙は問題形式で収録されています）。</div><button class="btn sub block" type="button" id="vBack">演習メニューに戻る</button>';
-$("vBack").addEventListener("click", function(){ root.innerHTML = ""; $("practiceMenu").classList.remove("hidden");});
-return;
-}
-var day = todayStr();
-var seed = day.split("-").join("");
-var pool = bank.vocab.slice();
-pool.sort(function(a,b){ return (String(a.word).charCodeAt(0) * (Number(seed)%97+7)) - (String(b.word).charCodeAt(0) * (Number(seed)%97+7));});
-var set = pool.slice(0, 15);
-vocabState = { set: set, idx: 0, flipped: false, phase: "cards"};
-renderVocabCard(root);
-}
-function renderVocabCard(root){
-var st = vocabState, v = st.set[st.idx];
-var h = '<div class="hud"><div class="nums"><span>語彙カード</span><span>' + (st.idx+1) + " / " + st.set.length + ' 語</span><span class="chip">1日10〜20語</span></div></div>';
-h += '<div class="flash' + (st.flipped? " flipped": "") + '" id="flashCard"><div class="flash-in">';
-h += '<div class="flash-face"><div class="w">' + esc(v.word) + '</div><div class="hint">タップで意味・類義語・対義語を表示</div></div>';
-h += '<div class="flash-face back"><div style="font-weight:900;font-size:1.15rem">' + esc(v.meaning) + "</div>";
-if (v.synonyms && v.synonyms.length) h += '<div style="margin-top:10px"><span class="chip green">類義語</span> ' + v.synonyms.map(esc).join("、") + "</div>";
-if (v.antonyms && v.antonyms.length) h += '<div style="margin-top:6px"><span class="chip red">対義語</span> ' + v.antonyms.map(esc).join("、") + "</div>";
-if (v.source && v.source.file) h += '<div class="source-note">出典：' + esc(v.source.file) + (v.source.page? " p." + v.source.page: "") + "</div>";
-h += "</div></div></div>";
-h += '<div class="row"><button class="btn sub grow" type="button" id="vPrev"' + (st.idx===0?" disabled":"") + '>前へ</button>';
-h += '<button class="btn grow" type="button" id="vNext">' + (st.idx >= st.set.length-1? "確認問題へ": "次へ") + "</button></div>";
-h += '<button class="btn sub block" type="button" id="vQuit" style="margin-top:10px">やめる</button>';
-root.innerHTML = h;
-$("flashCard").addEventListener("click", function(){ st.flipped =!st.flipped; renderVocabCard(root);});
-$("vPrev").addEventListener("click", function(){ st.idx--; st.flipped = false; renderVocabCard(root);});
-$("vNext").addEventListener("click", function(){
-if (st.idx >= st.set.length - 1) { startVocabQuiz(root);} else { st.idx++; st.flipped = false; renderVocabCard(root);}
-});
-$("vQuit").addEventListener("click", function(){ root.innerHTML = ""; $("practiceMenu").classList.remove("hidden");});
-}
-function startVocabQuiz(root){
-var st = vocabState;
-var qs = st.set.map(function(v, i){
-var others = shuffle(bank.vocab.filter(function(x){ return x.word!== v.word;})).slice(0, 3);
-var choices = shuffle([v].concat(others));
-return { id: "vocab-" + i + "-" + v.word, section: "言語", category: "語彙・熟語の意味",
-question: "「" + v.word + "」の意味として最も合致するものを選びなさい。",
-choices: choices.map(function(c){ return c.word + "：" + c.meaning;}),
-answer: choices.indexOf(v),
-explanation: "「" + v.word + "」＝" + v.meaning + ((v.synonyms&&v.synonyms.length)? "。類義語：" + v.synonyms.join("、"): "") + ((v.antonyms&&v.antonyms.length)? "。対義語：" + v.antonyms.join("、"): ""),
-pattern: "語彙は暗記科目。類義語・対義語をセットで覚える",
-source: v.source || null};
-});
-markStudyDay(); save();
-runQuiz(root, { title: "語彙 確認問題", mode: "practice", questions: qs, timeLimitSec: null,
-onQuit: function(){ $("practiceMenu").classList.remove("hidden");},
-onFinish: function(sum){
-sum.results.forEach(function(r){ if (r.skipped || !r.correct) registerWrong(r.qid);});
-var skN = countSkipped(sum.results);
-recordAttempt({ mode: "語彙確認", label: "語彙セット", totalAnswered: sum.answered - skN, totalCorrect: sum.correct, totalSkipped: skN, avgSec: Math.round(sum.avgSec*10)/10, totalSec: Math.round(sum.totalSec), details: sum.results.filter(function(r){ return r.qid.indexOf("vocab-")!==0;})});
-root.innerHTML = ""; $("practiceMenu").classList.remove("hidden");
-showResult({ title: "語彙 確認問題の結果", modeKey: "語彙確認", answered: sum.answered - skN, correct: sum.correct, skipped: skN, skippedList: skippedQuestions(sum.results, qs), avgSec: sum.avgSec, extra: "語彙は毎日コツコツ。明日は次のセットに進もう。" + (skN ? "スキップした問題は復習タブでもう一度解けるよ（期限は翌日）。" : ""), backTab: "practice"});
-}});
-}
-$("vocabStartBtn").addEventListener("click", startVocab);
-
-/* ================= 暗算ドリル（5分タイムアタック） =================
-計算問題はその場で生成するドリル（教材の暗算ルーティン対応）。
-生成型：割合（×0.8等）／分数⇔％／比／割引／増加率 */
-function genDrillQ(){
-var kind = Math.floor(Math.random()*5);
-var q, a;
-function r(min, max){ return Math.floor(Math.random()*(max-min+1))+min;}
-if (kind === 0) { var base = r(2,40)*10; var m = [0.8,1.2,0.9,1.1,0.75,1.5][r(0,5)]; q = base + " × " + m + " は？"; a = Math.round(base*m*100)/100;}
-else if (kind === 1) { var pairs = [[1,2,50],[1,4,25],[1,5,20],[3,5,60],[1,8,12.5],[2,5,40],[3,4,75],[1,10,10],[4,5,80]]; var p = pairs[r(0,pairs.length-1)]; if (Math.random()<0.5){ q = p[0]+"/"+p[1]+" は何％？"; a = p[2];} else { q = p[2]+"％ を分数にすると？（小数で答えてもOK：例 0.5）"; a = p[0]/p[1];}}
-else if (kind === 2) { var total = r(3,20)*10; var x = r(1,4), y = r(1,4); var unit = total/(x+y); if (unit!== Math.floor(unit)) return genDrillQ(); q = total + " を " + x + "：" + y + " に分けると、大きい方は？"; a = unit*Math.max(x,y);}
-else if (kind === 3) { var price = r(5,60)*100; var off = [1,2,3][r(0,2)]; q = price + "円の " + off + " 割引はいくら？"; a = price*(10-off)/10;}
-else { var before = r(2,20)*10; var pct = [10,20,25,50][r(0,3)]; var up = Math.random()<0.5; q = before + " が " + pct + "％" + (up?"増える":"減る") + "と？"; a = before*(up?1+pct/100:1-pct/100);}
-return { q: q, a: a};
-}
-function startDrill(root, onDone){
-if (!requireName()) return;
-$("practiceMenu") && $("practiceMenu").classList.add("hidden");
-$("examMenu") && $("examMenu").classList.add("hidden");
-var total = 5*60, startedAt = Date.now(), count = 0, correct = 0, cur = genDrillQ(), over = false;
-function remainSec(){ return Math.max(0, total - (Date.now()-startedAt)/1000);}
-function render(){
-root.innerHTML = '<div class="hud"><div class="nums"><span>暗算ドリル</span><span>残り <b>' + fmtTime(remainSec()) + '</b></span><span>正解 <b>' + correct + '</b> / ' + count + ' 問</span></div><div class="time-track"><div class="time-fill" style="width:' + (remainSec()/total*100) + '%"></div></div></div>' +
-'<div class="card"><div class="drill-q">' + esc(cur.q) + '</div>' +
-'<input type="number" inputmode="decimal" id="drillInput" placeholder="答えを入力" style="text-align:center;font-size:1.3rem;font-weight:900" />' +
-'<div id="drillFb" style="min-height:1.6em;text-align:center;font-weight:700;margin-top:8px"></div>' +
-'<div class="row" style="margin-top:10px"><button class="btn grow" type="button" id="drillAns">回答</button><button class="btn sub" type="button" id="drillSkip">スキップ</button><button class="btn sub" type="button" id="drillQuit">終了</button></div>' +
-'<p class="small muted" style="margin-bottom:0">型：×0.8＝×8÷10 のように整数化／分数⇔％は公式集「暗算の型」も見てね。</p></div>';
-var inp = $("drillInput"); inp.focus();
-inp.addEventListener("keydown", function(e){ if (e.key === "Enter") $("drillAns").click();});
-$("drillAns").addEventListener("click", function(){
-if (over) return;
-var v = parseFloat(inp.value); if (isNaN(v)) return;
-count++;
-if (Math.abs(v - cur.a) < 0.001) { correct++; $("drillFb").innerHTML = '<span class="delta-up">正解！</span>';}
-else { $("drillFb").innerHTML = '<span class="delta-dn">正解は ' + cur.a + "</span>";}
-setTimeout(function(){ if (!over) { cur = genDrillQ(); render();}}, 650);
-});
-$("drillSkip").addEventListener("click", function(){ if (!over) { count++; cur = genDrillQ(); render();}});
-$("drillQuit").addEventListener("click", function(){ finish();});
-}
-var tick = setInterval(function(){
-if (remainSec() <= 0) { finish(); return;}
-var nums = root.querySelector(".hud.nums"); if (!nums) { clearInterval(tick); return;}
-var spans = nums.querySelectorAll("span");
-for (var i=0;i<spans.length;i++){ if (spans[i].textContent.indexOf("残り")===0) spans[i].innerHTML = "残り <b>" + fmtTime(remainSec()) + "</b>";}
-var tf = root.querySelector(".time-fill"); if (tf) tf.style.width = (remainSec()/total*100) + "%";
-}, 500);
-function finish(){
-if (over) return; over = true; clearInterval(tick);
-recordAttempt({ mode: "暗算ドリル", label: "5分タイムアタック", totalAnswered: count, totalCorrect: correct, avgSec: count? Math.round(300/Math.max(1,count)*10)/10: 0, totalSec: 300, details: []});
-root.innerHTML = ""; $("practiceMenu") && $("practiceMenu").classList.remove("hidden"); $("examMenu") && $("examMenu").classList.remove("hidden");
-showResult({ title: "暗算ドリル結果（5分）", modeKey: "暗算ドリル", answered: count, correct: correct, avgSec: count? 300/count: 0, extra: "暗算は毎日5分が教材のルーティン。昨日の自分より1問多く！", backTab: currentTab});
-if (onDone) onDone();
-}
-render();
-}
-$("drillStartBtn").addEventListener("click", function(){ startDrill($("quizRoot"));});
 
 /* ================= 本番形式 ================= */
 function renderExamMenu(){
