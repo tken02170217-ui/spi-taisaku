@@ -343,7 +343,7 @@
             <li>今日のミッションは受験日から逆算した1日の目安です。ミッションを終えたらその日は完了</li>
             <li>演習で分野ごとに解き方を覚える</li>
             <li>間違えた問題は復習タブで間隔をあけて解き直す（忘却曲線に沿って復習できます）</li>
-            <li>試験タブでフル模試・35分チャレンジに挑戦。解いた結果は成績タブでふり返れる</li>
+            <li>試験タブでフル模試・セクション模試に挑戦。解いた結果は成績タブでふり返れる</li>
           </ol>
         </div>
 
@@ -381,11 +381,11 @@
             <div id="mockList"></div>
           </div>
           <div class="card">
-            <h2>35分チャレンジ</h2>
-            <p class="small muted" style="margin-top:0">言語・非言語を別々に選んで、35分で何問解けるか測る短縮版。普段の配分練習に。</p>
+            <h2>セクション模試</h2>
+            <p class="small muted" style="margin-top:0">本番のセクション配分（言語12分・非言語23分）で、1セクションだけ解く練習。フル模試を分割して配分を鍛えよう。</p>
             <div class="grid2">
-              <button class="btn block" type="button" id="chLangBtn">言語 35分</button>
-              <button class="btn block" type="button" id="chNonBtn">非言語 35分</button>
+              <button class="btn block" type="button" id="secLangBtn">言語 12分・40問</button>
+              <button class="btn block" type="button" id="secNonBtn">非言語 23分・20問</button>
             </div>
           </div>
           <div class="card">
@@ -510,7 +510,8 @@ function sha256Hex(str){
 
 /* フル模試のセクション制限時間（分） */
 var MOCK_TIME_MIN = { "言語": 12, "非言語": 23 };
-var CHALLENGE_MIN = 35;
+/* セクション模試の配分：本番のセクション配分そのまま（言語12分・約40問／非言語23分・約20問） */
+var SECTION_MOCK = { "言語": { min: 12, n: 40 }, "非言語": { min: 23, n: 20 } };
 var Q15_SEC = 15;             // 1問の目安秒数バー（言語の既定値／分野別判定に失敗した場合の予備）
 /* 分野別の1問の目安秒数：本番ペース（言語は1問20〜30秒、非言語は約1分、推論は1〜2分）に合わせる
    長文読解・推論・図表/資料・長文読み取り計算・非言語模試=60秒／非言語の計算系=30秒／言語のその他=15秒 */
@@ -1533,16 +1534,17 @@ function runQuiz(root, opts){
    出題は分野別演習の問題（模試以外・例題以外）から分野均等に抽出する。 */
 var PLACEMENT_MIN = 30;
 var PLACEMENT_N = 30;
-function pickPlacementQuestions(section){
+function pickPlacementQuestions(section, n){
+  n = n || PLACEMENT_N;
   var pool = bank.questions.filter(function(q){ return q.section === section && !q.mock && !q.isExample; });
   var byCat = {};
   pool.forEach(function(q){ (byCat[q.category] = byCat[q.category] || []).push(q); });
   var cats = Object.keys(byCat);
   cats.forEach(function(c){ byCat[c] = shuffle(byCat[c]); });
   var picked = [], round = 0, progressed = true;
-  while (picked.length < PLACEMENT_N && progressed) {
+  while (picked.length < n && progressed) {
     progressed = false;
-    for (var i = 0; i < cats.length && picked.length < PLACEMENT_N; i++) {
+    for (var i = 0; i < cats.length && picked.length < n; i++) {
       if (round < byCat[cats[i]].length) { picked.push(byCat[cats[i]][round]); progressed = true; }
     }
     round++;
@@ -1778,15 +1780,26 @@ extra: "間違えた問題は復習タブでもう一度解けるよ。" + (skN 
 });
 }
 
-/* ================= 試験形式 ================= */
+/* ================= 試験 ================= */
+/* フル模試のおすすめ受験日：受験日の前日を第5回とし、7日ずつ遡って割り当てる（週1回ペースで受験前日までに使い切る計画） */
+function mockPlanLabel(m, taken, nextMock){
+var dstr = addDaysStr(myExamDate(), -1 - (5 - m) * 7);
+if (taken["第" + m + "回"]) return "受験済み";
+if (m === nextMock) return dstr >= jstTodayStr() ? "おすすめ：" + fmtDateJp(dstr) : "今週中に受けよう";
+return "予定：" + fmtDateJp(dstr);
+}
 function renderExamMenu(){
+var taken = {};
+myAttempts().forEach(function(a){ if (a.mode === "フル模試" && a.label) taken[a.label] = true; });
+var nextMock = 0;
+for (var pm = 1; pm <= 5; pm++) { if (!taken["第" + pm + "回"]) { nextMock = pm; break; } }
 var html = "";
 for (var m = 1; m <= 5; m++) {
 (function(m){
 var lq = bank.questions.filter(function(q){ return q.mock === m && q.section === "言語";});
 var nq = bank.questions.filter(function(q){ return q.mock === m && q.section === "非言語";});
 var total = lq.length + nq.length;
-html += '<button class="cat-btn" type="button" data-mock="' + m + '"' + (total===0? " disabled": "") + '><span>第' + m + '回 模擬試験</span><span class="cnt">' + (total===0? "問題バンク統合後に利用可": "言語" + lq.length + "問／非言語" + nq.length + "問") + "</span></button>";
+html += '<button class="cat-btn" type="button" data-mock="' + m + '"' + (total===0? " disabled": "") + '><span>第' + m + '回 模擬試験</span><span class="cnt">' + (total===0? "問題バンク統合後に利用可": "言語" + lq.length + "問／非言語" + nq.length + "問／" + mockPlanLabel(m, taken, nextMock)) + "</span></button>";
 })(m);
 }
 $("mockList").innerHTML = html;
@@ -1794,7 +1807,7 @@ $("mockList").querySelectorAll("[data-mock]").forEach(function(b){
 b.addEventListener("click", function(){ startMock(Number(b.dataset.mock));});
 });
 var hasL = bankCount("言語") > 0, hasN = bankCount("非言語") > 0;
-$("chLangBtn").disabled =!hasL; $("chNonBtn").disabled =!hasN;
+$("secLangBtn").disabled =!hasL; $("secNonBtn").disabled =!hasN;
 }
 function paceGuideHTML(section, min, count){
 return '<div class="card"><h2>時間配分の目安</h2>' +
@@ -1827,7 +1840,7 @@ var totalSecUsed = langSum.totalSec + nonSum.totalSec;
 recordAttempt({ mode: "フル模試", label: "第" + m + "回", totalAnswered: totalA, totalCorrect: totalC, totalSkipped: totalSkip, avgSec: totalA? Math.round(totalSecUsed/totalA*10)/10: 0, totalSec: Math.round(totalSecUsed),
 sections: { "言語": { answered: langSum.answered - langSkip, correct: langSum.correct}, "非言語": { answered: nonSum.answered - nonSkip, correct: nonSum.correct}}, details: details});
 $("examMenu").classList.remove("hidden");
-showResult({ title: "フル模試 第" + m + "回 結果", modeKey: "フル模試:第" + m + "回", answered: totalA, correct: totalC, skipped: totalSkip, skippedList: skippedQuestions(details, lq.concat(nq)), avgSec: totalA? totalSecUsed/totalA: 0,
+showResult({ title: "フル模試 第" + m + "回 結果", modeKey: "フル模試:第" + m + "回", answered: totalA, correct: totalC, skipped: totalSkip, unanswered: (lq.length - langSum.answered) + (nq.length - nonSum.answered), skippedList: skippedQuestions(details, lq.concat(nq)), avgSec: totalA? totalSecUsed/totalA: 0,
 sections: [{ name:"言語", answered: langSum.answered - langSkip, correct: langSum.correct}, { name:"非言語", answered: nonSum.answered - nonSkip, correct: nonSum.correct}],
 extra: "間違えた問題は復習タブでもう一度解けるよ。解法を口で説明できるまで解き直そう。", backTab: "exam"});
 });
@@ -1841,35 +1854,38 @@ onQuit: function(){ root.innerHTML = ""; $("examMenu").classList.remove("hidden"
 onFinish: function(sum){ done(sum);}});
 }
 }
-function startChallenge(section){
+/* セクション模試：本番のセクション配分（言語12分・約40問／非言語23分・約20問）で1セクションだけ解く。
+   問題は分野別演習の問題（模試・例題以外）から分野が偏らないよう抽出し、出題順はシャッフルする。 */
+function startSectionMock(section){
 if (!requireName()) return;
-var pool = bank.questions.filter(function(q){ return q.section === section;});
-if (!pool.length) { toast("このセクションの問題はまだ統合されていません"); return;}
+var cfg = SECTION_MOCK[section];
+var qs = shuffle(pickPlacementQuestions(section, cfg.n));
+if (!qs.length) { toast("このセクションの問題はまだ統合されていません"); return;}
 $("examMenu").classList.add("hidden");
 var root = $("examRoot");
-root.innerHTML = paceGuideHTML(section, CHALLENGE_MIN, pool.length) +
-'<button class="btn block" type="button" id="chGo">' + esc(section) + ' 35分チャレンジ スタート</button><button class="btn sub block" type="button" id="chBack" style="margin-top:10px">戻る</button>';
-$("chBack").addEventListener("click", function(){ root.innerHTML = ""; $("examMenu").classList.remove("hidden");});
-$("chGo").addEventListener("click", function(){
-var qs = shuffle(pool);
-runQuiz(root, { title: section + " 35分チャレンジ", mode: "exam", questions: qs, timeLimitSec: CHALLENGE_MIN*60,
+root.innerHTML = paceGuideHTML(section, cfg.min, qs.length) +
+'<button class="btn block" type="button" id="secGo">' + esc(section) + ' セクション模試 スタート（' + cfg.min + '分・' + qs.length + '問）</button><button class="btn sub block" type="button" id="secBack" style="margin-top:10px">戻る</button>';
+$("secBack").addEventListener("click", function(){ root.innerHTML = ""; $("examMenu").classList.remove("hidden");});
+$("secGo").addEventListener("click", function(){
+runQuiz(root, { title: section + " セクション模試", mode: "exam", questions: qs, timeLimitSec: cfg.min*60,
 onQuit: function(){ root.innerHTML = ""; $("examMenu").classList.remove("hidden");},
 onFinish: function(sum){
 sum.results.forEach(function(r){ if (r.skipped || !r.correct) registerWrong(r.qid); });
 var skN = countSkipped(sum.results);
-recordAttempt({ mode: "35分チャレンジ", label: section, totalAnswered: sum.answered - skN, totalCorrect: sum.correct, totalSkipped: skN, avgSec: Math.round(sum.avgSec*10)/10, totalSec: Math.round(sum.totalSec), details: sum.results});
+var unans = qs.length - sum.answered;
+recordAttempt({ mode: "セクション模試", label: section, totalAnswered: sum.answered - skN, totalCorrect: sum.correct, totalSkipped: skN, avgSec: Math.round(sum.avgSec*10)/10, totalSec: Math.round(sum.totalSec), details: sum.results});
 $("examMenu").classList.remove("hidden");
-showResult({ title: section + " 35分チャレンジ結果", modeKey: "35分チャレンジ:" + section, answered: sum.answered - skN, correct: sum.correct, skipped: skN, skippedList: skippedQuestions(sum.results, qs), avgSec: sum.avgSec,
-extra: sum.timeUp? "時間切れ。目安の秒数で見切る判断が数を伸ばすよ。": "全問到達！ペース配分が合っている証拠。", backTab: "exam"});
+showResult({ title: section + " セクション模試結果", modeKey: "セクション模試:" + section, answered: sum.answered - skN, correct: sum.correct, skipped: skN, unanswered: unans, skippedList: skippedQuestions(sum.results, qs), avgSec: sum.avgSec,
+extra: sum.timeUp? "時間切れで " + unans + " 問に届かなかったよ。目安の秒数で見切る判断が数を伸ばすよ。": "全問到達！ペース配分が合っている証拠。", backTab: "exam"});
 }});
 });
 }
-$("chLangBtn").addEventListener("click", function(){ startChallenge("言語");});
-$("chNonBtn").addEventListener("click", function(){ startChallenge("非言語");});
+$("secLangBtn").addEventListener("click", function(){ startSectionMock("言語");});
+$("secNonBtn").addEventListener("click", function(){ startSectionMock("非言語");});
 
 /* ================= 結果モーダル（前回比較＋結果コピー） ================= */
-/* 旧名称で保存された記録（30分チャレンジ）を現名称にそろえるための正規化 */
-function normModeKey(k){ return String(k == null ? "" : k).replace(/30分チャレンジ/g, "35分チャレンジ"); }
+/* 旧名称で保存された記録（30分チャレンジ・35分チャレンジ）を現名称（セクション模試）にそろえるための正規化 */
+function normModeKey(k){ return String(k == null ? "" : k).replace(/30分チャレンジ/g, "セクション模試").replace(/35分チャレンジ/g, "セクション模試"); }
 function prevAttempt(modeKey){
 var atts = myAttempts().slice(0, -1);
 for (var i = atts.length - 1; i >= 0; i--) { if (normModeKey(atts[i].mode + ":" + (atts[i].label||"")) === normModeKey(modeKey) || normModeKey(atts[i].mode) === normModeKey(modeKey)) return atts[i];}
@@ -1901,7 +1917,8 @@ h += '<div class="kbd-note"><b>前回との比較</b><br>解答数 ' + o.answere
 if (o.sections) {
 h += o.sections.map(function(s){ return '<div class="bar-row"><span>' + esc(s.name) + '</span><div class="bar-track"><div class="bar-fill" style="width:' + (s.answered? s.correct/s.answered*100: 0) + '%"></div></div><span>' + s.correct + "/" + s.answered + "</span></div>";}).join("");
 }
-if (o.skipped) h += '<p class="small" style="margin:10px 0 0">スキップ：<b>' + o.skipped + '問</b>（正答数には数えていません）</p>';
+if (typeof o.unanswered === "number") h += '<p class="small" style="margin:10px 0 0">時間切れで未回答：<b>' + o.unanswered + '問</b></p>';
+if (o.skipped || typeof o.unanswered === "number") h += '<p class="small" style="margin:10px 0 0">スキップ：<b>' + (o.skipped || 0) + '問</b>（正答数には数えていません）</p>';
 if (o.skippedList && o.skippedList.length) {
 h += '<div style="margin-top:6px"><h3 style="margin:12px 0 4px;font-size:.95rem">スキップした問題の解説</h3>';
 o.skippedList.forEach(function(q, i){
