@@ -144,6 +144,20 @@
       }
       .cat-btn:disabled{ opacity:.5; }
       .cat-btn .cnt{ font-size:.78rem; color:var(--muted); font-weight:500; }
+      .cat-btn.done1{ background:var(--green-soft); border-color:var(--green); }
+      .cat-btn.done2{ background:var(--blue-soft); border-color:var(--blue); }
+      .cat-btn.done3{ background:var(--amber-soft); border-color:var(--amber); }
+      .cat-btn .cat-name{ display:inline-flex; align-items:center; gap:8px; min-width:0; }
+      .loop-chip{ display:inline-block; flex:none; padding:2px 9px; border-radius:999px; font-size:.7rem; font-weight:900; background:var(--surface); color:var(--ink); border:1.5px solid var(--line); }
+      .cat-btn.done1 .loop-chip{ border-color:var(--green); color:var(--green); }
+      .cat-btn.done2 .loop-chip{ border-color:var(--blue); color:var(--blue-deep); }
+      .cat-btn.done3 .loop-chip{ border-color:var(--amber); color:var(--amber); }
+      .cat-legend{ display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:12px; font-size:.74rem; color:var(--muted); }
+      .cat-legend span{ display:inline-flex; align-items:center; gap:5px; }
+      .cat-legend .sw{ width:14px; height:14px; border-radius:4px; border:1.5px solid var(--line); background:var(--surface); display:inline-block; flex:none; }
+      .cat-legend .sw.s1{ background:var(--green-soft); border-color:var(--green); }
+      .cat-legend .sw.s2{ background:var(--blue-soft); border-color:var(--blue); }
+      .cat-legend .sw.s3{ background:var(--amber-soft); border-color:var(--amber); }
       .sec-head{ display:flex; align-items:baseline; gap:8px; margin:20px 0 10px; }
       .sec-head h2{ font-size:1.05rem; margin:0; font-weight:900; }
       .sec-head .bar{ flex:1; height:1px; background:var(--line); }
@@ -1481,6 +1495,10 @@ function renderQuotaCard(){
 <script>
 "use strict";
 /* ================= 演習 ================= */
+/* その分野の演習セッションを完了した回数（現在の学生の端末記録から数える） */
+function practiceRounds(cat){
+return myAttempts().filter(function(a){ return a.mode === "演習" && a.label === cat; }).length;
+}
 function renderCatList(){
 var html = "";
 [["言語", LANG_CATS], ["非言語", NONLANG_CATS]].forEach(function(pair){
@@ -1493,9 +1511,13 @@ bank.questions.forEach(function(q){ if (q.section === pair[0] && !q.mock && cats
 cats.forEach(function(cat){
 var n = bank.questions.filter(function(q){ return q.section === pair[0] && q.category === cat && !q.mock; }).length;
 if (!bank.questions.length) n = bankCount(pair[0], cat);
-html += '<button class="cat-btn" type="button" data-cat="' + esc(cat) + '"' + (n===0? " disabled": "") + '><span>' + esc(cat) + '</span><span class="cnt">' + (n===0? "問題バンク統合後に利用可": n + "問") + "</span></button>";
+var rounds = practiceRounds(cat);
+var cls = rounds >= 3 ? " done3" : rounds === 2 ? " done2" : rounds === 1 ? " done1" : "";
+var chip = rounds > 0 ? '<span class="loop-chip">' + Math.min(rounds, 3) + "周目</span>" : "";
+html += '<button class="cat-btn' + cls + '" type="button" data-cat="' + esc(cat) + '"' + (n===0? " disabled": "") + '><span class="cat-name">' + esc(cat) + chip + '</span><span class="cnt">' + (n===0? "問題バンク統合後に利用可": n + "問") + "</span></button>";
 });
 });
+html += '<div class="cat-legend"><span><i class="sw"></i>未実施</span><span><i class="sw s1"></i>1周目</span><span><i class="sw s2"></i>2周目</span><span><i class="sw s3"></i>3周目</span></div>';
 $("catList").innerHTML = html;
 $("catList").querySelectorAll("[data-cat]").forEach(function(b){
 b.addEventListener("click", function(){ startPractice(b.dataset.cat);});
@@ -1515,6 +1537,7 @@ onFinish: function(sum){
 sum.results.forEach(function(r){ if (r.skipped || !r.correct) registerWrong(r.qid);});
 var skN = countSkipped(sum.results);
 recordAttempt({ mode: "演習", label: cat, totalAnswered: sum.answered - skN, totalCorrect: sum.correct, totalSkipped: skN, avgSec: Math.round(sum.avgSec*10)/10, totalSec: Math.round(sum.totalSec), details: sum.results});
+renderCatList();
 $("quizRoot").innerHTML = "";
 $("practiceMenu").classList.remove("hidden");
 showResult({ title: "演習結果：" + cat, modeKey: "演習:" + cat, answered: sum.answered - skN, correct: sum.correct, skipped: skN, skippedList: skippedQuestions(sum.results), avgSec: sum.avgSec,
