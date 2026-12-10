@@ -251,6 +251,15 @@
           <p>SPIで高得点を取るポイントは、制限時間内になるべく多くの問題を解くことです。そのため、練習段階から本番の時間配分を意識して問題を解きましょう。</p>
         </div>
 
+        <div class="card">
+          <h2>使い方</h2>
+          <ol style="margin:6px 0 0 1.2em; padding:0" class="small">
+            <li>右上のボタンから自分の名前を選ぶ（初回だけ）</li>
+            <li>演習で分野ごとに解き方を覚え、間違えた問題は復習タブで間隔をあけて解き直す（翌日→3日→7日→14日→30日）</li>
+            <li>本番タブでフル模試・30分チャレンジに挑戦。解いた結果は成績タブでふり返れる</li>
+          </ol>
+        </div>
+
         <button class="count-card" id="countCard" type="button">
           <span class="count-main" id="countMain"></span>
           <span class="count-sub" id="countSub"></span>
@@ -280,19 +289,8 @@
         </div>
 
         <div class="card">
-          <h2>使い方</h2>
-          <ol style="margin:6px 0 0 1.2em; padding:0" class="small">
-            <li>右上のボタンから自分の名前を選ぶ（初回だけ）</li>
-            <li>演習で分野ごとに解き方を覚え、間違えた問題は復習タブで間隔をあけて解き直す（翌日→3日→7日→14日→30日）</li>
-            <li>本番タブでフル模試・30分チャレンジに挑戦。解いた結果は成績タブでふり返れる</li>
-            <li>iPhoneでは共有ボタンから「ホーム画面に追加」すると、アプリのように開ける</li>
-          </ol>
-        </div>
-
-        <div class="card">
-          <h2>参考リンク集（教材掲載の無料練習ページ）</h2>
-          <ul class="link-list" id="refLinks"></ul>
-          <p class="tiny muted">出典：教材『SPI対策について』（2026年10月21日 男子学生部）</p>
+          <h2>参考リンク集</h2>
+          <div id="refLinks"></div>
         </div>
 
         <div class="card">
@@ -362,7 +360,7 @@
           <div class="stat-row">
             <div class="stat-box"><b id="rvRemain">0</b><span>今日の復習</span></div>
             <div class="stat-box"><b id="rvGrad">0</b><span>卒業した問題</span></div>
-            <div class="stat-box"><b id="rvTotal">0</b><span>登録された問題</span></div>
+            <div class="stat-box"><b id="rvTotal">0</b><span>復習の対象</span></div>
           </div>
           <div id="reviewList"></div>
         </div>
@@ -459,12 +457,16 @@ var LANG_CATS = ["語彙・熟語の意味","二語の関係","語句の用法",
 var NONLANG_CATS = ["推論","割合・比","損益算","料金の割引","代金の精算","分割払い・仕事算","速さ","濃度算","場合の数・確率","集合","図表・資料の読み取り","長文読み取り計算"];
 var ALL_CATS = LANG_CATS.concat(NONLANG_CATS);
 
-var REF_LINKS = [
-  { name: "SPI概要説明（OneCareer）", note: "SPIの全体像をつかむ" },
-  { name: "二語の関係（最速SPI）", note: "言語・二語の関係の練習" },
-  { name: "テストセンター模擬（大人の塾）", note: "テストセンター形式の模擬" },
-  { name: "SPI無料問題（Noah's Ark）", note: "無料の練習問題" },
-  { name: "推論問題（Careermine）", note: "非言語・推論の練習" }
+var REF_LINK_GROUPS = [
+  { title: "練習問題ページ（無料）", links: [
+    { name: "SPIテストセンター模擬試験（大人塾）", url: "https://www.otona-juku.com/examination_preparation/test_center/mogi/" },
+    { name: "二語の関係（StudyPro）", url: "https://saisokuspi.com/gengo/nigonokankei/2/10/" },
+    { name: "非言語・推論（SPI対策問題集）", url: "https://spi.careermine.jp/higengo/inference/questions/g_question_math_inference_errata_3" },
+    { name: "SPI練習問題900問（就活マップ）", url: "https://noahs-ark.co.jp/spi-free/#index_id1" }
+  ]},
+  { title: "SPIについての概要説明ページ", links: [
+    { name: "SPIの概要と対策（ワンキャリア）", url: "https://www.onecareer.jp/articles/823" }
+  ]}
 ];
 
 /* ================= 公式集（spi-formula-sheet.md より） ================= */
@@ -734,6 +736,18 @@ function registerCorrectInReview(qid){
   else { r.stage += 1; r.due = dueInDays(REVIEW_INTERVALS[r.stage]); }
   store.review[qid] = r;
 }
+/* スキップ集計：正答にも誤答にも数えず、スキップ数として別に数える */
+function countSkipped(results){ return (results || []).filter(function(r){ return r.skipped; }).length; }
+function skippedQuestions(results, pool){
+  return (results || []).filter(function(r){ return r.skipped; }).map(function(r){
+    var q = pool ? pool.find(function(x){ return x.id === r.qid; }) : null;
+    return q || qById(r.qid);
+  }).filter(Boolean);
+}
+function attSkipped(a){
+  if (typeof a.totalSkipped === "number") return a.totalSkipped;
+  return (a.details || []).filter(function(d){ return d.skipped; }).length;
+}
 function reviewRemaining(){
   return Object.keys(store.review).filter(function(k){ return !store.review[k].graduated; }).length;
 }
@@ -796,6 +810,7 @@ function renderBankNotice(){
 function weakestCategory(){
   var per = {};
   myAttempts().forEach(function(a){ (a.details||[]).forEach(function(d){
+    if (d.skipped) return;
     if (!per[d.category]) per[d.category] = { c:0, t:0 };
     per[d.category].t += 1; if (d.correct) per[d.category].c += 1;
   });});
@@ -859,9 +874,11 @@ $("examDateCloseBtn").addEventListener("click", function(){ $("examDateModal").c
 $("homeVocabBtn").addEventListener("click", function(){ goTab("practice"); startVocab(); });
 $("homeDrillBtn").addEventListener("click", function(){ goTab("practice"); startDrill($("quizRoot"), function(){ goTab("home"); }); });
 
-/* 参考リンク集 */
-$("refLinks").innerHTML = REF_LINKS.map(function(l){
-  return "<li><b>" + esc(l.name) + "</b><br><span class='small muted'>" + esc(l.note) + "（教材『SPI対策について』掲載）</span></li>";
+/* 参考リンク集（外部リンクは新しいタブで開く） */
+$("refLinks").innerHTML = REF_LINK_GROUPS.map(function(g, gi){
+  return '<h3' + (gi === 0 ? ' style="margin-top:2px"' : "") + ">" + esc(g.title) + '</h3><ul class="link-list">' + g.links.map(function(l){
+    return '<li><a href="' + esc(l.url) + '" target="_blank" rel="noopener noreferrer">' + esc(l.name) + "</a></li>";
+  }).join("") + "</ul>";
 }).join("");
 
 /* ================= 公式集 ================= */
@@ -914,8 +931,9 @@ function answerIsCorrect(q, chosen){
   return chosen === q.answer;
 }
 function explanationHTML(q, ok){
-  var h = '<div class="explain ' + (ok ? "ok" : "ng") + '">';
-  h += '<div class="verdict ' + (ok ? "ok" : "ng") + '">' + (ok ? "正解！" : "残念、不正解") + '</div>';
+  var cls = ok === null ? "" : (ok ? "ok" : "ng");
+  var h = '<div class="explain ' + cls + '">';
+  h += '<div class="verdict ' + cls + '">' + (ok === null ? "スキップ（未解答）" : (ok ? "正解！" : "残念、不正解")) + '</div>';
   h += '<div class="small" style="margin-top:4px">正解は <b>' + esc(correctAnswerText(q)) + "</b></div>";
   if (q.pattern) h += '<div style="margin-top:8px">解法パターン：<span class="pat">' + esc(q.pattern) + "</span></div>";
   if (q.steps && q.steps.length) { h += "<ol>" + q.steps.map(function(s){ return "<li>" + esc(s) + "</li>"; }).join("") + "</ol>"; }
@@ -1002,6 +1020,7 @@ function runQuiz(root, opts){
       h += '<button class="btn sub" type="button" id="skipBtn">捨てる</button>';
     } else {
       h += '<button class="btn grow" type="button" id="answerBtn" disabled>回答する</button>';
+      h += '<button class="btn sub" type="button" id="skipBtn">スキップ</button>';
       h += '<button class="btn green grow hidden" type="button" id="nextBtn">次の問題へ</button>';
     }
     h += '<button class="btn sub" type="button" id="quitBtn">やめる</button>';
@@ -1101,6 +1120,7 @@ function runQuiz(root, opts){
     });
     var sk = $("skipBtn");
     if (sk) sk.addEventListener("click", function(){
+      if (state.answered) return;
       var sec = (Date.now() - qStartedAt) / 1000;
       results.push({ qid: qs[idx].id, category: qs[idx].category, section: qs[idx].section, chosen: -1, correct: false, sec: sec, skipped: true });
       idx++; if (idx >= qs.length) finish(false); else render();
@@ -1145,6 +1165,7 @@ function runQuiz(root, opts){
       });
     }
     var ab = $("answerBtn"); if (ab) ab.classList.add("hidden");
+    var skb = $("skipBtn"); if (skb) skb.classList.add("hidden");
     var nb = $("nextBtn"); if (nb) { nb.classList.remove("hidden"); nb.textContent = idx >= qs.length - 1 ? "結果を見る" : "次の問題へ"; }
     $("explainBox").innerHTML = explanationHTML(q, ok);
     bindFormulaButtons($("explainBox"));
@@ -1199,12 +1220,13 @@ runQuiz($("quizRoot"), {
 title: "演習：" + cat, mode: "practice", questions: qs, timeLimitSec: null,
 onQuit: function(){ $("practiceMenu").classList.remove("hidden");},
 onFinish: function(sum){
-sum.results.forEach(function(r){ if (!r.correct) registerWrong(r.qid);});
-recordAttempt({ mode: "演習", label: cat, totalAnswered: sum.answered, totalCorrect: sum.correct, avgSec: Math.round(sum.avgSec*10)/10, totalSec: Math.round(sum.totalSec), details: sum.results});
+sum.results.forEach(function(r){ if (r.skipped || !r.correct) registerWrong(r.qid);});
+var skN = countSkipped(sum.results);
+recordAttempt({ mode: "演習", label: cat, totalAnswered: sum.answered - skN, totalCorrect: sum.correct, totalSkipped: skN, avgSec: Math.round(sum.avgSec*10)/10, totalSec: Math.round(sum.totalSec), details: sum.results});
 $("quizRoot").innerHTML = "";
 $("practiceMenu").classList.remove("hidden");
-showResult({ title: "演習結果：" + cat, modeKey: "演習:" + cat, answered: sum.answered, correct: sum.correct, avgSec: sum.avgSec,
-extra: "間違えた問題は復習タブに登録されたよ。", backTab: "practice"});
+showResult({ title: "演習結果：" + cat, modeKey: "演習:" + cat, answered: sum.answered - skN, correct: sum.correct, skipped: skN, skippedList: skippedQuestions(sum.results), avgSec: sum.avgSec,
+extra: "間違えた問題は復習タブでもう一度解けるよ。" + (skN ? "スキップした問題も復習タブでもう一度解けるよ（期限は翌日）。" : ""), backTab: "practice"});
 }
 });
 }
@@ -1267,9 +1289,11 @@ markStudyDay(); save();
 runQuiz(root, { title: "語彙 確認問題", mode: "practice", questions: qs, timeLimitSec: null,
 onQuit: function(){ $("practiceMenu").classList.remove("hidden");},
 onFinish: function(sum){
-recordAttempt({ mode: "語彙確認", label: "語彙セット", totalAnswered: sum.answered, totalCorrect: sum.correct, avgSec: Math.round(sum.avgSec*10)/10, totalSec: Math.round(sum.totalSec), details: sum.results.filter(function(r){ return r.qid.indexOf("vocab-")!==0;})});
+sum.results.forEach(function(r){ if (r.skipped || !r.correct) registerWrong(r.qid);});
+var skN = countSkipped(sum.results);
+recordAttempt({ mode: "語彙確認", label: "語彙セット", totalAnswered: sum.answered - skN, totalCorrect: sum.correct, totalSkipped: skN, avgSec: Math.round(sum.avgSec*10)/10, totalSec: Math.round(sum.totalSec), details: sum.results.filter(function(r){ return r.qid.indexOf("vocab-")!==0;})});
 root.innerHTML = ""; $("practiceMenu").classList.remove("hidden");
-showResult({ title: "語彙 確認問題の結果", modeKey: "語彙確認", answered: sum.answered, correct: sum.correct, avgSec: sum.avgSec, extra: "語彙は毎日コツコツ。明日は次のセットに進もう。", backTab: "practice"});
+showResult({ title: "語彙 確認問題の結果", modeKey: "語彙確認", answered: sum.answered - skN, correct: sum.correct, skipped: skN, skippedList: skippedQuestions(sum.results, qs), avgSec: sum.avgSec, extra: "語彙は毎日コツコツ。明日は次のセットに進もう。" + (skN ? "スキップした問題は復習タブでもう一度解けるよ（期限は翌日）。" : ""), backTab: "practice"});
 }});
 }
 $("vocabStartBtn").addEventListener("click", startVocab);
@@ -1373,15 +1397,17 @@ root.innerHTML = '<div class="card" style="text-align:center"><h2>言語セク�
 $("toNon").addEventListener("click", function(){
 runSection(nq, "非言語", MOCK_TIME_MIN["非言語"]*60, "第" + m + "回 非言語", function(nonSum){
 var details = langSum.results.concat(nonSum.results);
-details.forEach(function(r){ if (!r.correct) registerWrong(r.qid); });
-var totalA = langSum.answered + nonSum.answered, totalC = langSum.correct + nonSum.correct;
+details.forEach(function(r){ if (r.skipped || !r.correct) registerWrong(r.qid); });
+var langSkip = countSkipped(langSum.results), nonSkip = countSkipped(nonSum.results);
+var totalSkip = langSkip + nonSkip;
+var totalA = langSum.answered + nonSum.answered - totalSkip, totalC = langSum.correct + nonSum.correct;
 var totalSecUsed = langSum.totalSec + nonSum.totalSec;
-recordAttempt({ mode: "フル模試", label: "第" + m + "回", totalAnswered: totalA, totalCorrect: totalC, avgSec: totalA? Math.round(totalSecUsed/totalA*10)/10: 0, totalSec: Math.round(totalSecUsed),
-sections: { "言語": { answered: langSum.answered, correct: langSum.correct}, "非言語": { answered: nonSum.answered, correct: nonSum.correct}}, details: details});
+recordAttempt({ mode: "フル模試", label: "第" + m + "回", totalAnswered: totalA, totalCorrect: totalC, totalSkipped: totalSkip, avgSec: totalA? Math.round(totalSecUsed/totalA*10)/10: 0, totalSec: Math.round(totalSecUsed),
+sections: { "言語": { answered: langSum.answered - langSkip, correct: langSum.correct}, "非言語": { answered: nonSum.answered - nonSkip, correct: nonSum.correct}}, details: details});
 $("examMenu").classList.remove("hidden");
-showResult({ title: "フル模試 第" + m + "回 結果", modeKey: "フル模試:第" + m + "回", answered: totalA, correct: totalC, avgSec: totalA? totalSecUsed/totalA: 0,
-sections: [{ name:"言語", answered: langSum.answered, correct: langSum.correct}, { name:"非言語", answered: nonSum.answered, correct: nonSum.correct}],
-extra: "間違えた問題は復習タブに登録されたよ。解法を口で説明できるまで解き直そう。", backTab: "exam"});
+showResult({ title: "フル模試 第" + m + "回 結果", modeKey: "フル模試:第" + m + "回", answered: totalA, correct: totalC, skipped: totalSkip, skippedList: skippedQuestions(details, lq.concat(nq)), avgSec: totalA? totalSecUsed/totalA: 0,
+sections: [{ name:"言語", answered: langSum.answered - langSkip, correct: langSum.correct}, { name:"非言語", answered: nonSum.answered - nonSkip, correct: nonSum.correct}],
+extra: "間違えた問題は復習タブでもう一度解けるよ。解法を口で説明できるまで解き直そう。", backTab: "exam"});
 });
 });
 });
@@ -1407,10 +1433,11 @@ var qs = shuffle(pool);
 runQuiz(root, { title: section + " 30分チャレンジ", mode: "exam", questions: qs, timeLimitSec: CHALLENGE_MIN*60,
 onQuit: function(){ root.innerHTML = ""; $("examMenu").classList.remove("hidden");},
 onFinish: function(sum){
-sum.results.forEach(function(r){ if (!r.correct) registerWrong(r.qid); });
-recordAttempt({ mode: "30分チャレンジ", label: section, totalAnswered: sum.answered, totalCorrect: sum.correct, avgSec: Math.round(sum.avgSec*10)/10, totalSec: Math.round(sum.totalSec), details: sum.results});
+sum.results.forEach(function(r){ if (r.skipped || !r.correct) registerWrong(r.qid); });
+var skN = countSkipped(sum.results);
+recordAttempt({ mode: "30分チャレンジ", label: section, totalAnswered: sum.answered - skN, totalCorrect: sum.correct, totalSkipped: skN, avgSec: Math.round(sum.avgSec*10)/10, totalSec: Math.round(sum.totalSec), details: sum.results});
 $("examMenu").classList.remove("hidden");
-showResult({ title: section + " 30分チャレンジ結果", modeKey: "30分チャレンジ:" + section, answered: sum.answered, correct: sum.correct, avgSec: sum.avgSec,
+showResult({ title: section + " 30分チャレンジ結果", modeKey: "30分チャレンジ:" + section, answered: sum.answered - skN, correct: sum.correct, skipped: skN, skippedList: skippedQuestions(sum.results, qs), avgSec: sum.avgSec,
 extra: sum.timeUp? "時間切れ。15秒で見切る判断が数を伸ばすよ。": "全問到達！ペース配分が合っている証拠。", backTab: "exam"});
 }});
 });
@@ -1450,12 +1477,32 @@ h += '<div class="kbd-note"><b>前回との比較</b><br>解答数 ' + o.answere
 if (o.sections) {
 h += o.sections.map(function(s){ return '<div class="bar-row"><span>' + esc(s.name) + '</span><div class="bar-track"><div class="bar-fill" style="width:' + (s.answered? s.correct/s.answered*100: 0) + '%"></div></div><span>' + s.correct + "/" + s.answered + "</span></div>";}).join("");
 }
+if (o.skipped) h += '<p class="small" style="margin:10px 0 0">スキップ：<b>' + o.skipped + '問</b>（正答数には数えていません）</p>';
+if (o.skippedList && o.skippedList.length) {
+h += '<div style="margin-top:6px"><h3 style="margin:12px 0 4px;font-size:.95rem">スキップした問題の解説</h3>';
+o.skippedList.forEach(function(q, i){
+var title = String(q.question || "").replace(/\s*\n\s*/g, " ").slice(0, 60);
+h += '<div style="border-top:1px solid var(--line);padding:10px 0"><div class="small" style="font-weight:700">' + esc(title) + (String(q.question || "").length > 60 ? "…" : "") + '</div>' +
+'<div class="qmeta" style="margin:4px 0 6px"><span class="chip grey">' + esc(q.category) + '</span><span class="chip amber">スキップ</span></div>' +
+'<button class="btn ghost sm" type="button" data-skip-explain="' + i + '">解説を見る</button><div class="hidden" data-skip-explain-body="' + i + '"></div></div>';
+});
+h += "</div>";
+}
 if (o.extra) h += '<p class="small muted">' + esc(o.extra) + "</p>";
 h += '<div class="row wrap" style="margin-top:12px"><button class="btn grow" type="button" id="resCopy">結果をコピー</button><button class="btn sub grow" type="button" id="resClose">閉じる</button></div>';
 $("resultBody").innerHTML = h;
 $("resultModal").classList.add("open");
+$("resultBody").querySelectorAll("[data-skip-explain]").forEach(function(b){
+b.addEventListener("click", function(){
+var i = Number(b.dataset.skipExplain);
+var body = $("resultBody").querySelector('[data-skip-explain-body="' + i + '"]');
+if (!body) return;
+if (body.classList.contains("hidden")) { body.innerHTML = explanationHTML(o.skippedList[i], null); bindFormulaButtons(body); body.classList.remove("hidden"); b.textContent = "解説を閉じる"; }
+else { body.classList.add("hidden"); b.textContent = "解説を見る"; }
+});
+});
 var s = currentStudent();
-var text = "" + (s? s.name + " ": "") + o.title + "\n解答 " + o.answered + "問／正解 " + o.correct + "問（平均" + (Math.round(o.avgSec*10)/10) + "秒/問）" + (o.sections? "\n" + o.sections.map(function(x){ return x.name + "：" + x.answered + "問中" + x.correct + "問正解";}).join("\n"): "") + "\n復習残り：" + reviewRemaining() + "問";
+var text = "" + (s? s.name + " ": "") + o.title + "\n解答 " + o.answered + "問／正解 " + o.correct + "問（平均" + (Math.round(o.avgSec*10)/10) + "秒/問）" + (o.skipped ? "\nスキップ " + o.skipped + "問" : "") + (o.sections? "\n" + o.sections.map(function(x){ return x.name + "：" + x.answered + "問中" + x.correct + "問正解";}).join("\n"): "") + "\n復習残り：" + reviewRemaining() + "問";
 $("resCopy").addEventListener("click", function(){
 function done(){ toast("結果をコピーしたよ");}
 if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done).catch(function(){ fallback();});
@@ -1484,7 +1531,7 @@ $("rvGrad").textContent = grad.length;
 $("rvTotal").textContent = ids.length;
 updateReviewBadge();
 if (!ids.length) {
-$("reviewList").innerHTML = '<div class="card"><h2>まだ復習問題はないよ</h2><p class="small muted" style="margin:0">演習や本番形式で間違えた問題が、ここに自動で登録されるよ。次回は翌日に出題されます。</p></div>';
+$("reviewList").innerHTML = '<div class="card"><h2>まだ復習問題はないよ</h2><p class="small muted" style="margin:0">演習や本番形式で間違えた問題は、ここに出てくるよ。次回は翌日に出題されます。</p></div>';
 return;
 }
 function rowHTML(id){
@@ -1530,10 +1577,11 @@ $("reviewMenu").classList.add("hidden");
 runQuiz($("reviewRoot"), { title: "復習", mode: "review", questions: qs, timeLimitSec: null,
 onQuit: function(){ $("reviewMenu").classList.remove("hidden"); renderReview();},
 onFinish: function(sum){
-sum.results.forEach(function(r){ if (r.correct) registerCorrectInReview(r.qid); else registerWrong(r.qid);});
-recordAttempt({ mode: "復習", label: "解き直し", totalAnswered: sum.answered, totalCorrect: sum.correct, avgSec: Math.round(sum.avgSec*10)/10, totalSec: Math.round(sum.totalSec), details: sum.results});
+sum.results.forEach(function(r){ if (r.skipped) registerWrong(r.qid); else if (r.correct) registerCorrectInReview(r.qid); else registerWrong(r.qid);});
+var skN = countSkipped(sum.results);
+recordAttempt({ mode: "復習", label: "解き直し", totalAnswered: sum.answered - skN, totalCorrect: sum.correct, totalSkipped: skN, avgSec: Math.round(sum.avgSec*10)/10, totalSec: Math.round(sum.totalSec), details: sum.results});
 $("reviewRoot").innerHTML = ""; $("reviewMenu").classList.remove("hidden"); renderReview();
-showResult({ title: "復習の結果", modeKey: "復習", answered: sum.answered, correct: sum.correct, avgSec: sum.avgSec, extra: "正解した問題は次の間隔（翌日→3日→7日→14日→30日）へ進んだよ。間違えた問題は翌日に戻るよ。", backTab: "review"});
+showResult({ title: "復習の結果", modeKey: "復習", answered: sum.answered - skN, correct: sum.correct, skipped: skN, skippedList: skippedQuestions(sum.results), avgSec: sum.avgSec, extra: "正解した問題は次の間隔（翌日→3日→7日→14日→30日）へ進んだよ。間違えた問題は翌日に戻るよ。" + (skN ? "スキップした問題も不正解と同じ扱いで、間隔は翌日にリセットされたよ。" : ""), backTab: "review"});
 }});
 }
 
@@ -1542,11 +1590,12 @@ function renderStats(){
 var root = $("statsRoot");
 var atts = myAttempts();
 if (!currentStudent()) { root.innerHTML = '<div class="card"><p class="small muted" style="margin:0">まず右上から名前を選んでね。</p></div>'; return;}
-var totalA = 0, totalC = 0, secSum = 0;
-var per = {};
+var totalA = 0, totalC = 0, secSum = 0, totalSkip = 0;
+var per = {}, perSkip = {};
 atts.forEach(function(a){
 totalA += a.totalAnswered || 0; totalC += a.totalCorrect || 0; secSum += (a.avgSec || 0) * (a.totalAnswered || 0);
-(a.details || []).forEach(function(d){ if (!per[d.category]) per[d.category] = { c:0, t:0}; per[d.category].t++; if (d.correct) per[d.category].c++;});
+totalSkip += attSkipped(a);
+(a.details || []).forEach(function(d){ if (d.skipped) { perSkip[d.category] = (perSkip[d.category] || 0) + 1; return; } if (!per[d.category]) per[d.category] = { c:0, t:0}; per[d.category].t++; if (d.correct) per[d.category].c++;});
 });
 var avgSec = totalA? secSum/totalA: 0;
 var rate = totalA? Math.round(totalC/totalA*100): 0;
@@ -1556,6 +1605,7 @@ var h = '<div class="stat-row"><div class="stat-box"><b>' + rate + '%</b><span>�
 h += '<div class="stat-row"><div class="stat-box"><b>' + Object.keys(store.studyDays).length + '</b><span>学習日数</span></div>' +
 '<div class="stat-box"><b>' + reviewRemaining() + '</b><span>復習の残り</span></div>' +
 '<div class="stat-box"><b>' + atts.length + '</b><span>セッション数</span></div></div>';
+h += '<p class="small muted" style="margin:-4px 0 14px">スキップ：合計 ' + totalSkip + '問（正答率や分野別の集計には含めていません）</p>';
 
 /* 推移（直近10回：正答数） */
 var recent = atts.slice(-10);
@@ -1570,22 +1620,25 @@ recent.map(function(a, i){ var x = 20 + i * (260/Math.max(1, recent.length-1)); 
 }
 
 h += '<div class="card"><h2>分野別の得意・苦手</h2>';
-var cats = Object.keys(per).sort(function(a,b){ return (per[a].c/per[a].t) - (per[b].c/per[b].t);});
+var cats = Object.keys(per);
+Object.keys(perSkip).forEach(function(c){ if (cats.indexOf(c) < 0) cats.push(c); });
+cats.sort(function(a,b){ var ra = per[a] ? per[a].c/per[a].t : -1, rb = per[b] ? per[b].c/per[b].t : -1; return ra - rb; });
 if (!cats.length) h += '<p class="small muted" style="margin:0">まだデータがないよ。演習を解くと分野別の正答率が出るよ。</p>';
 cats.forEach(function(cat){
-var r = Math.round(per[cat].c/per[cat].t*100);
-var cls = r >= 70? "good": (r < 50? "bad": "");
-var tag = r >= 70? '<span class="chip green">得意</span>': (r < 50? '<span class="chip red">苦手</span>': '<span class="chip grey">普通</span>');
-h += '<div class="bar-row"><span>' + esc(cat) + " " + tag + '</span><div class="bar-track"><div class="bar-fill ' + cls + '" style="width:' + r + '%"></div></div><span>' + r + "%</span></div>";
+var has = !!(per[cat] && per[cat].t);
+var r = has ? Math.round(per[cat].c/per[cat].t*100) : 0;
+var cls = !has ? "" : (r >= 70? "good": (r < 50? "bad": ""));
+var tag = !has ? "" : (r >= 70? '<span class="chip green">得意</span>': (r < 50? '<span class="chip red">苦手</span>': '<span class="chip grey">普通</span>'));
+h += '<div class="bar-row"><span>' + esc(cat) + " " + tag + (perSkip[cat] ? ' <span class="chip amber">スキップ' + perSkip[cat] + "</span>" : "") + '</span><div class="bar-track"><div class="bar-fill ' + cls + '" style="width:' + r + '%"></div></div><span>' + (has ? r + "%" : "—") + "</span></div>";
 });
 h += "</div>";
 
 h += '<div class="card"><h2>学習履歴</h2>';
 if (!atts.length) h += '<p class="small muted" style="margin:0">まだ記録がないよ。</p>';
 else {
-h += '<table class="hist"><tr><th>日付</th><th>モード</th><th>解答</th><th>正解</th><th>平均秒</th></tr>' +
+h += '<table class="hist"><tr><th>日付</th><th>モード</th><th>解答</th><th>正解</th><th>スキップ</th><th>平均秒</th></tr>' +
 atts.slice().reverse().slice(0, 20).map(function(a){
-return "<tr><td>" + fmtDate(a.date) + "</td><td>" + esc(a.mode) + (a.label? "：" + esc(a.label): "") + "</td><td>" + a.totalAnswered + "</td><td>" + a.totalCorrect + "</td><td>" + a.avgSec + "</td></tr>";
+return "<tr><td>" + fmtDate(a.date) + "</td><td>" + esc(a.mode) + (a.label? "：" + esc(a.label): "") + "</td><td>" + a.totalAnswered + "</td><td>" + a.totalCorrect + "</td><td>" + attSkipped(a) + "</td><td>" + a.avgSec + "</td></tr>";
 }).join("") + "</table>";
 }
 h += "</div>";
@@ -1620,8 +1673,8 @@ else { $("passErr").textContent = "パスコードが違います";}
 function summarizeAttempts(atts){
 var last = atts.length? (atts[atts.length-1].date || atts[atts.length-1].created_at): null;
 var mocks = atts.filter(function(a){ return a.mode === "フル模試";});
-var totalA = 0, secW = 0; var per = {};
-atts.forEach(function(a){ totalA += a.totalAnswered||0; secW += (a.avgSec||0)*(a.totalAnswered||0); (a.details||[]).forEach(function(d){ if(!per[d.category]) per[d.category]={c:0,t:0}; per[d.category].t++; if(d.correct) per[d.category].c++;});});
+var totalA = 0, secW = 0, totalSkip = 0; var per = {};
+atts.forEach(function(a){ totalA += a.totalAnswered||0; secW += (a.avgSec||0)*(a.totalAnswered||0); totalSkip += attSkipped(a); (a.details||[]).forEach(function(d){ if (d.skipped) return; if(!per[d.category]) per[d.category]={c:0,t:0}; per[d.category].t++; if(d.correct) per[d.category].c++;});});
 var reviewRemain = null, reviewDue = null;
 for (var i = atts.length - 1; i >= 0; i--) { if (typeof atts[i].reviewRemaining === "number") { reviewRemain = atts[i].reviewRemaining; reviewDue = (typeof atts[i].reviewDue === "number") ? atts[i].reviewDue : null; break; } }
 if (reviewRemain === null) {
@@ -1629,11 +1682,11 @@ var wrongSet = {};
 atts.forEach(function(a){ (a.details||[]).forEach(function(d){ if (!d.correct && !d.skipped) wrongSet[d.qid] = true; else if (d.correct) delete wrongSet[d.qid]; }); });
 reviewRemain = Object.keys(wrongSet).length;
 }
-return { atts: atts, last: last, mocks: mocks, avgSec: totalA? Math.round(secW/totalA*10)/10: 0, per: per, reviewRemain: reviewRemain, reviewDue: reviewDue };
+return { atts: atts, last: last, mocks: mocks, avgSec: totalA? Math.round(secW/totalA*10)/10: 0, per: per, reviewRemain: reviewRemain, reviewDue: reviewDue, totalSkip: totalSkip };
 }
 function supporterCardHTML(s, sum, fromServer){
 var h = '<div class="card" style="margin-bottom:12px"><div class="row"><h3 style="margin:0" class="grow">' + esc(s.name) + '</h3><span class="chip grey">最終学習日：' + (sum.last? fmtDate(sum.last): "まだなし") + "</span></div>";
-h += '<div class="small" style="margin-top:6px">フル模試：' + (sum.mocks.length? "直近 " + sum.mocks[sum.mocks.length-1].totalCorrect + "問正解（全" + sum.mocks.length + "回）": "未受験") + "／平均秒数：" + sum.avgSec + "秒／セッション数：" + sum.atts.length + "／復習の残り：" + sum.reviewRemain + "問" + (typeof sum.reviewDue === "number" ? "（今日の分 " + sum.reviewDue + "問）" : "") + "</div>";
+h += '<div class="small" style="margin-top:6px">フル模試：' + (sum.mocks.length? "直近 " + sum.mocks[sum.mocks.length-1].totalCorrect + "問正解（全" + sum.mocks.length + "回）": "未受験") + "／平均秒数：" + sum.avgSec + "秒／セッション数：" + sum.atts.length + "／スキップ：" + (sum.totalSkip || 0) + "問／復習の残り：" + sum.reviewRemain + "問" + (typeof sum.reviewDue === "number" ? "（今日の分 " + sum.reviewDue + "問）" : "") + "</div>";
 if (sum.mocks.length >= 1) {
 h += '<div class="small muted">フル模試 正答数の推移：' + sum.mocks.map(function(m){ return m.totalCorrect;}).join(" → ") + "</div>";
 }
