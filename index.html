@@ -994,6 +994,8 @@ function openNameModal(){
     b.addEventListener("click", function(){
       store.currentStudentId = s.id; save(); renderWho(); renderHome(); renderStats();
       $("nameModal").classList.remove("open"); toast(s.name + " さん、がんばろう！");
+      /* 選んだ学生のサーバー保存記録を読み込み、端末の記録と統合してから再計算・再表示する */
+      syncAttemptsFromServer(s.id);
     });
     list.appendChild(b);
   });
@@ -1046,6 +1048,160 @@ function syncStudentsFromServer(){
       save(); renderWho();
     }).catch(function(){ /* オフライン等：端末名簿のまま */ });
 }
+/* ================= サーバー保存記録の読み込みと統合 =================
+   起動時と名前選択時に、その学生のサーバー保存記録（spi_results）を読み込み、
+   端末の記録と重複を避けて統合する。統合後は記録から復習期限・学習日を再計算し、
+   ミッション・苦手判定・ミス集・周回・XP・成績はすべて統合済みの記録から計算される。
+   サーバーが読めない場合は端末の記録だけで従来どおり動作する。
+   学生向け画面には読み込み・統合に関する文言は出さない。 */
+function attemptFingerprint(a){
+  var det = ((a && a.details) || []).map(function(d){ return ((d && d.qid) || "") + ":" + (d && d.correct ? 1 : 0) + ":" + (d && d.skipped ? 1 : 0); }).join(",");
+  return [ (a && a.studentId) || "", (a && a.date) || "", (a && a.mode) || "", (a && a.label) || "",
+    (a && a.totalAnswered) || 0, (a && a.totalCorrect) || 0, det ].join("|");
+}
+function markAttemptSeen(seen, a){
+  if (!a) return;
+  if (a.id) seen["id:" + a.id] = true;
+  seen["fp:" + attemptFingerprint(a)] = true;
+}
+function attemptAlreadySeen(seen, a){
+  if (a && a.id && seen["id:" + a.id]) return true;
+  return !!seen["fp:" + attemptFingerprint(a)];
+}
+/* サーバーの payload 群を端末の attempts へ統合する（冪等：同じセッションは二重に数えない）。
+   統合した場合は attempts を日時順に並べ替える（ミス集の「直近の解答」判定などが時系列に依存するため）。 */
+function mergeServerAttempts(payloads, sid){
+  var seen = {};
+  store.attempts.forEach(function(a){ markAttemptSeen(seen, a); });
+  var added = 0;
+  (payloads || []).forEach(function(p){
+    if (!p || typeof p !== "object") return;
+    if (p.studentId && sid && p.studentId !== sid) return;
+    if (attemptAlreadySeen(seen, p)) return;
+    var copy = JSON.parse(JSON.stringify(p));
+    store.attempts.push(copy);
+    markAttemptSeen(seen, copy);
+    added++;
+  });
+  if (added) {
+    store.attempts.sort(function(x, y){
+      var tx = Date.parse(x.date || "") || 0, ty = Date.parse(y.date || "") || 0;
+      return tx - ty;
+    });
+  }
+  return added;
+}
+/* 統合済み記録から復習の段階・期限を再計算する。
+   進め方は記録時と同じ：演習・試験・実力テスト・ミス集では不正解／スキップで翌日にリセット、
+   復習では正解で次の間隔（3日→7日→14日、最終段階の正解で卒業）、不正解／スキップで翌日にリセット。
+   期限は各セッションの日付を基準にし、上限は受験日の前日（記録時と同じ規則）。
+   記録に現れない問題の既存の復習登録はそのまま保持する。 */
+function rebuildReviewAfterMerge(sid){
+  var examStr = (store.examDates && store.examDates[sid]) || EXAM_DATE_DEFAULT;
+  var atts = store.attempts.filter(function(a){ return a.studentId === sid; }).slice();
+  atts.sort(function(x, y){
+    var tx = Date.parse(x.date || "") || 0, ty = Date.parse(y.date || "") || 0;
+    return tx - ty;
+  });
+  var rev = {};
+  function baseOf(a){ var d = a.date ? jstDateOf(a.date) : ""; return d || todayStr(); }
+  function cappedFrom(base, n){
+    var d = addDaysStr(base, n);
+    var cap = addDaysStr(examStr, -1);
+    var tomorrow = addDaysStr(base, 1);
+    var eff = cap < tomorrow ? tomorrow : cap;
+    return d > eff ? eff : d;
+  }
+  function replayWrong(qid, a){
+    if (!qid) return;
+    var r = rev[qid] || { wrong: 0, graduated: false, last: "" };
+    r.wrong = (r.wrong || 0) + 1;
+    r.stage = 0; r.due = cappedFrom(baseOf(a), REVIEW_INTERVALS[0]); r.graduated = false;
+    r.last = a.date || r.last || "";
+    rev[qid] = r;
+  }
+  function replayCorrectInReview(qid, a){
+    if (!qid) return;
+    var r = rev[qid]; if (!r || r.graduated) return;
+    if (typeof r.stage !== "number") r.stage = 0;
+    r.last = a.date || r.last || "";
+    if (r.stage >= REVIEW_INTERVALS.length - 1) { r.graduated = true; }
+    else { r.stage += 1; r.due = cappedFrom(baseOf(a), REVIEW_INTERVALS[r.stage]); }
+  }
+  atts.forEach(function(a){
+    (a.details || []).forEach(function(d){
+      if (!d || !d.qid) return;
+      if (a.mode === "復習") {
+        if (d.skipped) replayWrong(d.qid, a);
+        else if (d.correct) replayCorrectInReview(d.qid, a);
+        else replayWrong(d.qid, a);
+      } else if (a.mode === "実力テスト") {
+        if (!d.correct) replayWrong(d.qid, a);
+      } else {
+        if (d.skipped || !d.correct) replayWrong(d.qid, a);
+      }
+    });
+  });
+  Object.keys(rev).forEach(function(qid){ store.review[qid] = rev[qid]; });
+  /* 学習日は全記録の日付から補う（既存の日は消さない） */
+  store.attempts.forEach(function(a){
+    if (a.date) { var ds = jstDateOf(a.date); if (ds) store.studyDays[ds] = true; }
+  });
+}
+function refreshAfterSync(){
+  try { renderWho(); } catch(e){}
+  try { renderCountdown(); } catch(e){}
+  try { renderHome(); } catch(e){}
+  try { renderCatList(); } catch(e){}
+  try { renderExamMenu(); } catch(e){}
+  try { renderReview(); } catch(e){}
+  try { renderStats(); } catch(e){}
+  try { updateReviewBadge(); } catch(e){}
+}
+function fetchServerAttemptRows(sid, offset, acc){
+  var url = sbBase() + SUPABASE_TABLE + "?select=student_id,kind,payload,created_at&student_id=eq." +
+    encodeURIComponent(sid) + "&order=created_at.asc&limit=1000&offset=" + offset;
+  return fetch(url, { headers: sbHeaders() }).then(function(r){
+    if (!r.ok) throw new Error("http " + r.status);
+    return r.json();
+  }).then(function(rows){
+    if (!Array.isArray(rows)) return acc;
+    rows.forEach(function(row){
+      var p = row.payload;
+      if (!p || typeof p !== "object") return;
+      var copy = JSON.parse(JSON.stringify(p));
+      if (!copy.studentId) copy.studentId = row.student_id;
+      if (!copy.date) copy.date = row.created_at;
+      if (!copy.mode && row.kind && row.kind !== "attempt") copy.mode = row.kind;
+      acc.push(copy);
+    });
+    if (rows.length === 1000 && offset < 5000) return fetchServerAttemptRows(sid, offset + 1000, acc);
+    return acc;
+  });
+}
+var serverSyncInFlight = {};
+function syncAttemptsFromServer(sid){
+  if (!sid) return Promise.resolve(0);
+  if (!serverConfigured()) {
+    /* サーバー未設定時は端末記録からその学生分を再計算するだけ */
+    rebuildReviewAfterMerge(sid); save(); refreshAfterSync();
+    return Promise.resolve(0);
+  }
+  if (serverSyncInFlight[sid]) return serverSyncInFlight[sid];
+  var p = fetchServerAttemptRows(sid, 0, []).then(function(payloads){
+    mergeServerAttempts(payloads, sid);
+    rebuildReviewAfterMerge(sid);
+    save(); refreshAfterSync();
+    return 1;
+  }).catch(function(){
+    /* オフライン等で読めない場合は端末の記録だけで従来どおり動く（その学生分は端末記録から再計算） */
+    rebuildReviewAfterMerge(sid); save(); refreshAfterSync();
+    return 0;
+  }).then(function(v){ delete serverSyncInFlight[sid]; return v; });
+  serverSyncInFlight[sid] = p;
+  return p;
+}
+
 /* 名前の変更をサーバーにも反映する（失敗しても端末保存は維持） */
 function pushStudentName(sid, name){
   if (!serverConfigured()) return;
@@ -1624,8 +1780,9 @@ function runQuiz(root, opts){
   var remain = opts.timeLimitSec || null;
   var timerInt = null, q15Int = null;
   var state = { selected: null, selectedSet: {}, textVal: "", answered: false };
-  /* 試験・実力テスト・復習は、タップで記録して次の問題へ進むモード */
-  var instantAdvance = (opts.mode === "exam" || opts.mode === "placement" || opts.mode === "review");
+  /* 試験・実力テストは、タップで記録して次の問題へ進むモード。
+     復習は演習と同じく、その場で正誤・ハイライト・解説を表示し、「次の問題へ」で進む */
+  var instantAdvance = (opts.mode === "exam" || opts.mode === "placement");
   /* 回答確定直後の二重タップで次の問題を誤って回答しないための入力ロック期限 */
   var inputLockUntil = 0;
   /* ゲーム要素：セッション内のコンボと獲得XP。試験・実力テストでは演出を控えめにする */
@@ -1779,8 +1936,8 @@ function runQuiz(root, opts){
       var sec = (Date.now() - qStartedAt) / 1000;
       results.push({ qid: qs[idx].id, category: qs[idx].category, section: qs[idx].section, chosen: -1, correct: false, sec: sec, skipped: true });
       combo = 0;
-      if (opts.mode === "practice" || opts.mode === "miss") {
-        /* 演習・ミス集モード：スキップしてもその場で解説を表示し、「次の問題へ」で進む（記録は従来どおりスキップ扱い） */
+      if (opts.mode === "practice" || opts.mode === "miss" || opts.mode === "review") {
+        /* 演習・ミス集・復習モード：スキップしてもその場で解説を表示し、「次の問題へ」で進む（記録は従来どおりスキップ扱い） */
         state.answered = true;
         if (isInputQ(q)) {
           var tai3 = root.querySelector("#textAnswerInput");
@@ -2762,6 +2919,8 @@ if (!currentStudent()) openNameModal();
 try { if (new URLSearchParams(location.search).get("support") === "1") openSupporterGate(); } catch(e){}
 syncStudentsFromServer();
 flushSync();
+/* 前回選択した学生がいれば、その学生のサーバー保存記録を読み込んで端末記録と統合する */
+if (store.currentStudentId) syncAttemptsFromServer(store.currentStudentId);
 </script>
 </body>
 </html>
