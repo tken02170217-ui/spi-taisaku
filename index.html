@@ -821,7 +821,7 @@ var DEFAULT_STUDENTS = [
 ];
 function defaultStore(){
   return { students: JSON.parse(JSON.stringify(DEFAULT_STUDENTS)), currentStudentId: null,
-    attempts: [], review: {}, vocabSeen: {}, studyDays: {}, pendingSync: [], examDates: {}, game: {} };
+    attempts: [], review: {}, vocabSeen: {}, studyDays: {}, pendingSync: [], examDates: {}, game: {}, resetAt: {} };
 }
 var store = defaultStore();
 try {
@@ -1032,21 +1032,34 @@ function flushSync(){
     store.pendingSync.shift(); save(); flushSync();
   }).catch(function(){ renderSync(); });
 }
-/* 名簿をサーバー（spi_students）と同期する。失敗時は端末側の名簿で続行 */
+/* 名簿をサーバー（spi_students）と同期する。ついでに reset_at も取り込んで端末に保存する。
+   失敗時は端末側の名簿で続行 */
 function syncStudentsFromServer(){
   if (!serverConfigured()) return;
-  fetch(sbBase() + SUPABASE_STUDENTS_TABLE + "?select=id,name&order=id.asc", { headers: sbHeaders() })
+  function applyRows(rows){
+    if (!Array.isArray(rows) || !rows.length) return;
+    rows.forEach(function(row){
+      if (!row.id || !row.name) return;
+      var local = store.students.find(function(s){ return s.id === row.id; });
+      if (local) local.name = row.name;
+      else store.students.push({ id: row.id, name: row.name });
+      if (row.reset_at) {
+        if (!store.resetAt) store.resetAt = {};
+        store.resetAt[row.id] = row.reset_at;
+      }
+    });
+    save(); renderWho();
+  }
+  fetch(sbBase() + SUPABASE_STUDENTS_TABLE + "?select=id,name,reset_at&order=id.asc", { headers: sbHeaders() })
     .then(function(r){ if (!r.ok) throw new Error("http " + r.status); return r.json(); })
-    .then(function(rows){
-      if (!Array.isArray(rows) || !rows.length) return;
-      rows.forEach(function(row){
-        if (!row.id || !row.name) return;
-        var local = store.students.find(function(s){ return s.id === row.id; });
-        if (local) local.name = row.name;
-        else store.students.push({ id: row.id, name: row.name });
-      });
-      save(); renderWho();
-    }).catch(function(){ /* オフライン等：端末名簿のまま */ });
+    .then(applyRows)
+    .catch(function(){
+      /* reset_at が取れない環境では名簿だけ取得し直す */
+      fetch(sbBase() + SUPABASE_STUDENTS_TABLE + "?select=id,name&order=id.asc", { headers: sbHeaders() })
+        .then(function(r){ if (!r.ok) throw new Error("http " + r.status); return r.json(); })
+        .then(applyRows)
+        .catch(function(){ /* オフライン等：端末名簿のまま */ });
+    });
 }
 /* ================= サーバー保存記録の読み込みと統合 =================
    起動時と名前選択時に、その学生のサーバー保存記録（spi_results）を読み込み、
@@ -1179,22 +1192,99 @@ function fetchServerAttemptRows(sid, offset, acc){
     return acc;
   });
 }
+/* ================= リセット境界（spi_students.reset_at） =================
+   サーバーで学生ごとに設定された reset_at より前の学習記録は無効として扱う。
+   起動時と名前選択時に reset_at を取得し、端末の記録・サーバー統合分のどちらにも
+   境界を適用する（境界より前の記録は端末保存からも取り除く）。
+   取得できない場合は、最後に取得して端末に保存した値を使い続ける。
+   一度も取得できていない学生については従来どおり動作する。
+   学生向け画面にはこの仕組みに関する文言は出さない。 */
+function storedResetMs(sid){
+  var v = store.resetAt && store.resetAt[sid];
+  var ms = v ? Date.parse(v) : NaN;
+  return isNaN(ms) ? 0 : ms;
+}
+function recordMs(x){ var ms = Date.parse((x && x.date) || ""); return isNaN(ms) ? null : ms; }
+/* 境界より前の記録を、その学生分について端末保存から取り除く。
+   復習登録は境界前の記録だけが根拠のものを消し、残りは rebuildReviewAfterMerge が再計算する。
+   学習日は残った全記録から作り直す。取り除くものがなければ何もしない。 */
+function applyResetBoundary(sid){
+  var resetMs = storedResetMs(sid);
+  if (!resetMs || !sid) return false;
+  var changed = false;
+  var removedQids = {};
+  store.attempts = store.attempts.filter(function(a){
+    if (!a || a.studentId !== sid) return true;
+    var ms = recordMs(a);
+    if (ms !== null && ms < resetMs) {
+      (a.details || []).forEach(function(d){ if (d && d.qid) removedQids[d.qid] = true; });
+      changed = true; return false;
+    }
+    return true;
+  });
+  /* 送信待ちキューに残った境界前の記録はサーバーへ送らない（復活防止） */
+  store.pendingSync = (store.pendingSync || []).filter(function(it){
+    if (!it || it.studentId !== sid) return true;
+    var ms = recordMs(it);
+    if (ms !== null && ms < resetMs) { changed = true; return false; }
+    return true;
+  });
+  Object.keys(removedQids).forEach(function(qid){
+    var r = store.review[qid];
+    if (!r) return;
+    var lm = r.last ? Date.parse(r.last) : NaN;
+    if (isNaN(lm) || lm < resetMs) { delete store.review[qid]; changed = true; }
+  });
+  var days = {};
+  store.attempts.forEach(function(a){ if (a.date) { var ds = jstDateOf(a.date); if (ds) days[ds] = true; } });
+  if (JSON.stringify(Object.keys(days).sort()) !== JSON.stringify(Object.keys(store.studyDays || {}).sort())) changed = true;
+  store.studyDays = days;
+  if (store.game && store.game[sid] && changed) {
+    /* XP等は残った記録から再計算される。達成日の控えだけ境界に合わせて消す */
+    if (store.game[sid].missionDay && store.game[sid].missionDay < jstDateOf(new Date(resetMs).toISOString())) store.game[sid].missionDay = "";
+  }
+  return changed;
+}
+/* その学生の reset_at をサーバーから取得して端末に保存する。
+   取得できない場合は保存済みの値をそのまま返す。 */
+function fetchStudentResetAt(sid){
+  if (!sid || !serverConfigured()) return Promise.resolve(storedResetMs(sid));
+  var url = sbBase() + SUPABASE_STUDENTS_TABLE + "?select=reset_at&id=eq." + encodeURIComponent(sid);
+  return fetch(url, { headers: sbHeaders() }).then(function(r){
+    if (!r.ok) throw new Error("http " + r.status);
+    return r.json();
+  }).then(function(rows){
+    if (Array.isArray(rows) && rows.length && rows[0].reset_at) {
+      if (!store.resetAt) store.resetAt = {};
+      if (store.resetAt[sid] !== rows[0].reset_at) { store.resetAt[sid] = rows[0].reset_at; save(); }
+    }
+    return storedResetMs(sid);
+  }).catch(function(){ return storedResetMs(sid); });
+}
 var serverSyncInFlight = {};
 function syncAttemptsFromServer(sid){
   if (!sid) return Promise.resolve(0);
   if (!serverConfigured()) {
-    /* サーバー未設定時は端末記録からその学生分を再計算するだけ */
+    /* サーバー未設定時は端末記録からその学生分を再計算するだけ（保存済みの境界は適用する） */
+    applyResetBoundary(sid);
     rebuildReviewAfterMerge(sid); save(); refreshAfterSync();
     return Promise.resolve(0);
   }
   if (serverSyncInFlight[sid]) return serverSyncInFlight[sid];
-  var p = fetchServerAttemptRows(sid, 0, []).then(function(payloads){
+  var p = fetchStudentResetAt(sid).then(function(){
+    /* まず端末に残っている境界前の記録を取り除いてから、サーバー分を統合する */
+    if (applyResetBoundary(sid)) save();
+    return fetchServerAttemptRows(sid, 0, []);
+  }).then(function(payloads){
     mergeServerAttempts(payloads, sid);
+    /* 統合された分にも境界を適用し、境界前の記録は計算に入れない */
+    applyResetBoundary(sid);
     rebuildReviewAfterMerge(sid);
     save(); refreshAfterSync();
     return 1;
   }).catch(function(){
-    /* オフライン等で読めない場合は端末の記録だけで従来どおり動く（その学生分は端末記録から再計算） */
+    /* オフライン等で読めない場合は端末の記録だけで従来どおり動く（保存済みの境界は適用し、その学生分は端末記録から再計算） */
+    applyResetBoundary(sid);
     rebuildReviewAfterMerge(sid); save(); refreshAfterSync();
     return 0;
   }).then(function(v){ delete serverSyncInFlight[sid]; return v; });
@@ -2804,15 +2894,18 @@ var body = $("supporterBody"); body.classList.remove("hidden");
 if (!serverConfigured()) { renderSupporterLocal("サーバー未接続：この一覧はこの端末に保存された記録から表示しています。"); return; }
 body.innerHTML = '<p class="small muted">サーバーから3人の記録を読み込み中…</p>';
 Promise.all([
-fetch(sbBase() + SUPABASE_STUDENTS_TABLE + "?select=id,name&order=id.asc", { headers: sbHeaders() }).then(function(r){ if (!r.ok) throw new Error("students " + r.status); return r.json(); }),
+fetch(sbBase() + SUPABASE_STUDENTS_TABLE + "?select=id,name,reset_at&order=id.asc", { headers: sbHeaders() }).then(function(r){ if (!r.ok) throw new Error("students " + r.status); return r.json(); }),
 fetch(sbBase() + SUPABASE_TABLE + "?select=student_id,kind,payload,created_at&order=created_at.asc&limit=1000", { headers: sbHeaders() }).then(function(r){ if (!r.ok) throw new Error("results " + r.status); return r.json(); })
 ]).then(function(res){
 var students = res[0], rows = res[1];
-students.forEach(function(row){ var local = store.students.find(function(s){ return s.id === row.id; }); if (local) local.name = row.name; else store.students.push({ id: row.id, name: row.name }); });
+students.forEach(function(row){ var local = store.students.find(function(s){ return s.id === row.id; }); if (local) local.name = row.name; else store.students.push({ id: row.id, name: row.name }); if (row.reset_at) { if (!store.resetAt) store.resetAt = {}; store.resetAt[row.id] = row.reset_at; } });
 save(); renderWho();
+var resetMsByStudent = {};
+students.forEach(function(s){ var ms = s.reset_at ? Date.parse(s.reset_at) : NaN; if (!isNaN(ms)) resetMsByStudent[s.id] = ms; });
 var byStudent = {};
-rows.forEach(function(r){ var p = r.payload || {}; p.date = p.date || r.created_at; (byStudent[r.student_id] = byStudent[r.student_id] || []).push(p); });
-var h = '<p class="small muted" style="margin-top:0">サーバー（spi-taisaku）の記録 ' + rows.length + '件から集計しています。</p>';
+var keptCount = 0;
+rows.forEach(function(r){ var p = r.payload || {}; p.date = p.date || r.created_at; var rms = resetMsByStudent[r.student_id]; var pms = Date.parse(p.date || ""); if (rms && !isNaN(pms) && pms < rms) return; (byStudent[r.student_id] = byStudent[r.student_id] || []).push(p); keptCount++; });
+var h = '<p class="small muted" style="margin-top:0">サーバー（spi-taisaku）の記録 ' + keptCount + '件から集計しています。</p>';
 students.forEach(function(s){ h += supporterCardHTML(s, summarizeAttempts(byStudent[s.id] || []), true); });
 h += '<p class="tiny muted">学生の表示名はここで変更できます（サーバーにも反映されます）。</p>';
 body.innerHTML = h;
@@ -2858,7 +2951,10 @@ rd.onload = function(){
 try {
 var d = JSON.parse(rd.result);
 if (!d ||!Array.isArray(d.attempts)) throw new Error();
-store = Object.assign(defaultStore(), d); save();
+store = Object.assign(defaultStore(), d);
+/* 読み込んだ記録にも保存済みのリセット境界を適用する */
+if (store.resetAt) Object.keys(store.resetAt).forEach(function(sid){ applyResetBoundary(sid); });
+save();
 renderWho(); renderHome(); renderReview(); renderStats();
 toast("記録を読み込んだよ");
 } catch(err){ toast("読み込めなかった（形式を確認してね）");}
@@ -2905,6 +3001,8 @@ rd.readAsText(f); e.target.value = "";
 })();
 
 /* ================= 初期化 ================= */
+/* 端末に保存済みのリセット境界があれば、最初の表示の前に境界前の記録を取り除く */
+if (store.resetAt) Object.keys(store.resetAt).forEach(function(sid){ applyResetBoundary(sid); });
 migrateReviewSchedule();
 renderFormulas();
 renderWho();
