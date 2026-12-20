@@ -2047,14 +2047,14 @@ function isInputQ(q){ return q.answerText !== undefined && q.answerText !== null
 function normText(s){ return String(s == null ? "" : s).replace(/[\s　]/g, "").replace(/[０-９]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); }); }
 function correctAnswerText(q){
   if (isInputQ(q)) return String(q.answerText);
-  if (isMultiQ(q)) return q.answerIndexes.map(function(i){ return "アイウエオカキクケコ".charAt(i) + "：" + q.choices[i]; }).join("、");
-  return "アイウエオカキクケコ".charAt(q.answer) + "：" + q.choices[q.answer];
+  if (isMultiQ(q)) return q.answerIndexes.map(function(i){ return "ABCDEFGHIJ".charAt(i) + "：" + q.choices[i]; }).join("、");
+  return "ABCDEFGHIJ".charAt(q.answer) + "：" + q.choices[q.answer];
 }
 /* correctAnswerText のHTML版：選択肢部分に教材の下線を再現する */
 function correctAnswerHTML(q){
   if (isInputQ(q)) return esc(String(q.answerText));
-  if (isMultiQ(q)) return q.answerIndexes.map(function(i){ return "アイウエオカキクケコ".charAt(i) + "：" + choiceHTML(q, i); }).join("、");
-  return "アイウエオカキクケコ".charAt(q.answer) + "：" + choiceHTML(q, q.answer);
+  if (isMultiQ(q)) return q.answerIndexes.map(function(i){ return "ABCDEFGHIJ".charAt(i) + "：" + choiceHTML(q, i); }).join("、");
+  return "ABCDEFGHIJ".charAt(q.answer) + "：" + choiceHTML(q, q.answer);
 }
 function answerIsCorrect(q, chosen){
   if (isInputQ(q)) return normText(chosen) === normText(q.answerText);
@@ -2243,7 +2243,7 @@ function runQuiz(root, opts){
     } else {
       if (isMultiQ(q)) h += '<p class="small muted" style="margin:4px 0 8px">当てはまるものを<b>すべて</b>選んでね（複数選択）。タップで選び直しもできるよ。</p>';
       q.choices.forEach(function(c, i){
-        h += '<div class="choice" data-ci="' + i + '" role="button" tabindex="0"><span class="mark">' + "アイウエオカキクケコ".charAt(i) + '</span><span class="cbody">' + choiceHTML(q, i) + '</span></div>';
+        h += '<div class="choice" data-ci="' + i + '" role="button" tabindex="0"><span class="mark">' + "ABCDEFGHIJ".charAt(i) + '</span><span class="cbody">' + choiceHTML(q, i) + '</span></div>';
       });
     }
     h += "</div>";
