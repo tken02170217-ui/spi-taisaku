@@ -197,7 +197,7 @@
       .cat-btn .cnt{ font-size:.78rem; color:var(--muted); font-weight:500; }
       .mock-btn{ gap:10px; }
       .mock-btn .mock-title{ white-space:nowrap; flex:none; }
-      .mock-btn .cnt{ white-space:nowrap; flex:none; }
+      .mock-btn .cnt{ flex:1; min-width:0; text-align:right; }
       @media (max-width: 600px){
         .mock-btn{ padding:11px 8px; gap:6px; min-height:3rem; }
         .mock-btn .mock-title{ font-size:.85rem; }
@@ -594,7 +594,7 @@
       <div class="card">
         <h2>今後の予定</h2>
         <ul class="small" style="margin:6px 0 0 1.2em; padding:0">
-          <li>SPI勉強会：12月13日・20日・27日（日）13:00〜、1月5日（火）19:00〜</li>
+          <li>SPI勉強会：12月27日（日）14:00〜16:00（第2回模試・7割目標）、1月5日（火）19:00〜21:00（第3回模試・8割目標）</li>
           <li>一次選考（筆記試験）：12月18日〜1月11日（SPI・TOEIC・適性検査）</li>
           <li>二次選考：1月下旬 ※個別面接</li>
           <li>三次選考：2月中旬 ※集団面接</li>
@@ -2745,48 +2745,34 @@ extra: "間違えた問題は復習タブでもう一度解けるよ。" + (skN 
 }
 
 /* ================= 試験 ================= */
-/* フル模試のおすすめ受験日：今日から受験日前日までの残り期間に、まだ受けていない回を均等に配分する。
-   最後の未受験回（通常は第5回）のおすすめ日は受験日の前日。既に受けた回は配分から外し、
-   残りの回だけで再計算する。受験日は学生ごとの設定（myExamDate）を使う。 */
-function mockRecommendedDates(taken){
-var today = jstTodayStr();
-var finalStr = addDaysStr(myExamDate(), -1);
-var remaining = [];
-for (var i = 1; i <= 5; i++) { if (!taken["第" + i + "回"]) remaining.push(i); }
-var dates = {};
-if (!remaining.length) return dates;
-var span = dayDiffStr(today, finalStr);
-if (span < 0) {
-remaining.forEach(function(m){ dates[m] = finalStr; });
-return dates;
-}
-var k = remaining.length;
-remaining.forEach(function(m, idx){
-var offset = (idx === k - 1) ? span : Math.round(span * (idx + 1) / k);
-dates[m] = addDaysStr(today, offset);
-});
-return dates;
-}
-function mockPlanLabel(m, taken, nextMock, planDates){
+/* フル模試のおすすめ受験日：勉強会で全員で受ける固定日程。
+   12月27日の勉強会で第2回（7割目標）、1月5日の勉強会で第3回（8割目標）。
+   第1回が未受験でも12月27日は全員第2回。それ以外の回に受験予定はない。 */
+var MOCK_PLAN = {
+2: { date: "2026-12-27", target: "7割目標" },
+3: { date: "2027-01-05", target: "8割目標" }
+};
+function mockPlanLabel(m, taken, nextMock){
 if (taken["第" + m + "回"]) return "受験済み";
-var dstr = (planDates && planDates[m]) ? planDates[m] : addDaysStr(myExamDate(), -1);
-if (m === nextMock) return dstr >= jstTodayStr() ? "おすすめ：" + fmtDateJp(dstr) : "今週中に受けよう";
-return "予定：" + fmtDateJp(dstr);
+var plan = MOCK_PLAN[m];
+if (!plan) return "受験予定なし";
+var head = (m === nextMock) ? "おすすめ：" : "予定：";
+if (plan.date < jstTodayStr()) return head + "今週中に受けよう（" + plan.target + "）";
+return head + fmtDateJp(plan.date) + " 勉強会・" + plan.target;
 }
 function renderExamMenu(){
 renderPlacementCard();
 var taken = {};
 myAttempts().forEach(function(a){ if (a.mode === "フル模試" && a.label) taken[a.label] = true; });
 var nextMock = 0;
-for (var pm = 1; pm <= 5; pm++) { if (!taken["第" + pm + "回"]) { nextMock = pm; break; } }
-var planDates = mockRecommendedDates(taken);
+for (var pm = 2; pm <= 3; pm++) { if (!taken["第" + pm + "回"]) { nextMock = pm; break; } }
 var html = "";
 for (var m = 1; m <= 5; m++) {
 (function(m){
 var lq = bank.questions.filter(function(q){ return q.mock === m && q.section === "言語";});
 var nq = bank.questions.filter(function(q){ return q.mock === m && q.section === "非言語";});
 var total = lq.length + nq.length;
-html += '<button class="cat-btn mock-btn" type="button" data-mock="' + m + '"' + (total===0? " disabled": "") + '><span class="mock-title">第' + m + '回 模擬試験</span><span class="cnt">' + (total===0? "問題バンク統合後に利用可": "言語" + lq.length + "問／非言語" + nq.length + "問／" + mockPlanLabel(m, taken, nextMock, planDates)) + "</span></button>";
+html += '<button class="cat-btn mock-btn" type="button" data-mock="' + m + '"' + (total===0? " disabled": "") + '><span class="mock-title">第' + m + '回 模擬試験</span><span class="cnt">' + (total===0? "問題バンク統合後に利用可": "言語" + lq.length + "問／非言語" + nq.length + "問／" + mockPlanLabel(m, taken, nextMock)) + "</span></button>";
 })(m);
 }
 $("mockList").innerHTML = html;
