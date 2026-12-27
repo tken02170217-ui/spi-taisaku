@@ -565,7 +565,7 @@
 
       <section class="view" id="view-miss">
         <h1 class="page-title display">ミス集</h1>
-        <p class="lead">間違えた問題とスキップした問題を集めたよ。どのモードでも正解できたら、ミス集から消えるよ。</p>
+        <p class="lead">間違えた問題とスキップした問題を集めたよ。フル模試は回ごと、演習は分野ごとなど、出どころごとに分けてあるから、グループだけでもう一度挑戦できるよ。どのモードでも正解できたら、ミス集から消えるよ。</p>
         <div id="missMenu">
           <div id="missList"></div>
         </div>
@@ -609,7 +609,7 @@
           <li>まず試験タブの実力テストで実力を測ろう。言語・非言語30分ずつで、正答率60%未満の分野が「苦手」になる。苦手判定は最初のテストで固定ではなく、解いた記録が増えるたびに累計の正答率で見直される</li>
           <li>今日のミッションは、全594問を1周＋苦手分野は2周目まで解く目標を、受験日までの日数で割った1日の目安。終えたらその日は完了</li>
           <li>「おすすめ」は次に解くもの。迷ったらおすすめの順に進めればOK</li>
-          <li>演習で分野ごとに解き方を覚える。間違えた問題は「ミス集」に集まって、正解できたら消える</li>
+          <li>演習で分野ごとに解き方を覚える。間違えた問題は「ミス集」に集まって、正解できたら消える。ミス集ではフル模試の回ごと・演習の分野ごとなど、出どころ別に解き直せる</li>
           <li>間違えた問題は復習タブでも、忘れる頃（翌日→3日後→7日後→14日後）に解き直せる</li>
           <li>試験タブでは、セクション模試で時間配分を鍛えて、フル模試で本番通りに確認する。結果は成績タブでふり返れる</li>
         </ol>
@@ -911,7 +911,7 @@ function progressTitle(session){
   if (!session) return "";
   if (session.kind === "practice") return "演習：" + (session.cat || "");
   if (session.kind === "review") return "復習";
-  if (session.kind === "miss") return "ミス集";
+  if (session.kind === "miss") return session.missGroupLabel ? "ミス集：" + session.missGroupLabel : "ミス集";
   if (session.kind === "sectionMock") return (session.section || "") + " セクション模試";
   if (session.kind === "placement") {
     if (session.stage === "non") return "実力テスト：非言語";
@@ -1064,6 +1064,7 @@ function applyBank(data, srcLabel){
   bankSource = srcLabel || "";
   try { var storeData = { version: 2, questions: data.questions, vocab: bank.vocab }; localStorage.setItem(BANK_LS_KEY, JSON.stringify(storeData)); } catch(e){}
   renderBankNotice(); renderCatList(); renderExamMenu(); renderHome(); renderReview();
+  try { renderMiss(); } catch(e){}
 }
 function loadBank(){
   try { var b = localStorage.getItem(BANK_LS_KEY); if (b) { var parsed = JSON.parse(b); if (parsed && (parsed.version || 0) >= 2 && Array.isArray(parsed.questions) && parsed.questions.length) { applyBank(parsed, "取り込み済み"); return; } } } catch(e){}
@@ -1380,6 +1381,7 @@ function refreshAfterSync(){
   try { renderCatList(); } catch(e){}
   try { renderExamMenu(); } catch(e){}
   try { renderReview(); } catch(e){}
+  try { renderMiss(); } catch(e){}
   try { renderStats(); } catch(e){}
   try { updateReviewBadge(); } catch(e){}
 }
@@ -3127,18 +3129,108 @@ showResult({ title: "復習の結果", modeKey: "復習", answered: sum.answered
 
 /* ================= ミス集 =================
    対象：その学生の全モード記録で、直近の解答が不正解またはスキップだった問題。
-   どのモードでも直近の解答が正解になれば対象から外れる。 */
-function missQuestionIds(){
-  var latest = {}, order = [];
+   どのモードでも直近の解答が正解になれば対象から外れる。
+   表示は出どころでグループ化する：フル模試は回ごと、演習は分野ごと、
+   実力テスト・セクション模試はセクション（言語／非言語）ごと。
+   ミス集・復習でもう一度間違えた場合は、元の出どころのグループに残す
+   （解き直しの失敗で出どころが「ミス集」「復習」に置き換わらないように）。 */
+function missGroupForAttempt(a, d, q, catOrder){
+  var mode = String((a && a.mode) || "");
+  var label = String((a && a.label) || "");
+  var category = (q && q.category) || d.category || "";
+  var section = (q && q.section) || d.section || "";
+  var secMinor = section === "言語" ? 0 : section === "非言語" ? 1 : 2;
+  if (mode === "フル模試" || /^フル模試\s*第\d+回$/.test(label)) {
+    var m = /第(\d+)回/.exec(label);
+    var round = m ? Number(m[1]) : (q && q.mock ? q.mock : 0);
+    return { key: "fullMock:" + round, label: round ? "フル模試 第" + round + "回" : "フル模試", rank: 0, minor: round };
+  }
+  if (mode === "演習" || /^演習・/.test(label)) {
+    var cat = mode === "演習" ? (category || label) : label.replace(/^演習・/, "");
+    return { key: "practice:" + cat, label: "演習・" + cat, rank: 1,
+      minor: catOrder && catOrder[cat] !== undefined ? catOrder[cat] : 999 };
+  }
+  if (mode === "実力テスト" || /^実力テスト・/.test(label)) {
+    var pSec = mode === "実力テスト" ? section : label.replace(/^実力テスト・/, "");
+    return { key: "placement:" + pSec, label: pSec ? "実力テスト・" + pSec : "実力テスト", rank: 2,
+      minor: pSec === "言語" ? 0 : pSec === "非言語" ? 1 : 2 };
+  }
+  if (mode === "セクション模試" || /チャレンジ$/.test(mode) || /^セクション模試・/.test(label)) {
+    var sSec = (label === "言語" || label === "非言語") ? label
+      : /^セクション模試・/.test(label) ? label.replace(/^セクション模試・/, "") : section;
+    return { key: "sectionMock:" + sSec, label: sSec ? "セクション模試・" + sSec : "セクション模試", rank: 3,
+      minor: sSec === "言語" ? 0 : sSec === "非言語" ? 1 : 2 };
+  }
+  if (mode === "復習") {
+    return { key: "review:" + category, label: category ? "復習・" + category : "復習", rank: 4,
+      minor: catOrder && catOrder[category] !== undefined ? catOrder[category] : 999 };
+  }
+  if (mode === "ミス集") {
+    return { key: "miss:" + category, label: category ? "ミス集・" + category : "ミス集", rank: 5,
+      minor: catOrder && catOrder[category] !== undefined ? catOrder[category] : 999 };
+  }
+  var otherLabel = mode || "その他";
+  if (label) otherLabel += "・" + label;
+  else if (category) otherLabel += "・" + category;
+  return { key: "other:" + otherLabel, label: otherLabel, rank: 6, minor: secMinor };
+}
+function missGroups(){
+  var catOrder = {};
+  bank.questions.forEach(function(q){
+    if (!q.mock && catOrder[q.category] === undefined) catOrder[q.category] = Object.keys(catOrder).length;
+  });
+  var latest = {}, origin = {}, order = [];
   myAttempts().forEach(function(a){
     (a.details || []).forEach(function(d){
       if (!d || !d.qid) return;
-      latest[d.qid] = !!(d.skipped || !d.correct);
+      if (d.skipped || !d.correct) {
+        var mode = String(a.mode || "");
+        /* ミス集・復習での解き直し失敗は元の出どころを保つ。
+           ただしミス集の記録にグループ名が残っていれば、その出どころとして扱う。 */
+        if (!((mode === "ミス集" || mode === "復習") && origin[d.qid])) {
+          origin[d.qid] = missGroupForAttempt(a, d, qById(d.qid), catOrder);
+        }
+        latest[d.qid] = true;
+      } else {
+        latest[d.qid] = false;
+        origin[d.qid] = null;
+      }
       var oi = order.indexOf(d.qid); if (oi >= 0) order.splice(oi, 1);
       order.push(d.qid);
     });
   });
-  return order.filter(function(k){ return latest[k] && qById(k); });
+  var groups = [], byKey = {};
+  order.filter(function(k){ return latest[k] && qById(k); }).forEach(function(id){
+    var g = origin[id] || { key: "other:その他", label: "その他", rank: 6, minor: 0 };
+    if (!byKey[g.key]) {
+      byKey[g.key] = { key: g.key, label: g.label, rank: g.rank, minor: g.minor, ids: [] };
+      groups.push(byKey[g.key]);
+    }
+    byKey[g.key].ids.push(id);
+  });
+  groups.forEach(function(g){
+    /* フル模試のグループは模試の出題順（言語→非言語、問題番号順）で並べる */
+    if (g.key.indexOf("fullMock:") === 0) {
+      g.ids.sort(function(x, y){
+        var qx = qById(x), qy = qById(y);
+        var sx = qx && qx.section === "非言語" ? 1 : 0;
+        var sy = qy && qy.section === "非言語" ? 1 : 0;
+        if (sx !== sy) return sx - sy;
+        return x < y ? -1 : x > y ? 1 : 0;
+      });
+    }
+  });
+  groups.sort(function(x, y){
+    if (x.rank !== y.rank) return x.rank - y.rank;
+    if (x.minor !== y.minor) return x.minor - y.minor;
+    return x.label < y.label ? -1 : x.label > y.label ? 1 : 0;
+  });
+  return groups;
+}
+function missQuestionIds(){
+  var ids = [];
+  missGroups().forEach(function(g){ ids = ids.concat(g.ids); });
+  return ids;
 }
 function updateMissBadge(){
   var b = $("missBadge"); if (!b) return;
@@ -3149,46 +3241,62 @@ function renderMiss(){
   var root = $("missList"); if (!root) return;
   updateMissBadge();
   if (!currentStudent()) { root.innerHTML = '<div class="card"><p class="small muted" style="margin:0">まず右上から名前を選んでね。</p></div>'; return; }
-  var ids = missQuestionIds();
-  if (!ids.length) {
+  var groups = missGroups();
+  var total = groups.reduce(function(s, g){ return s + g.ids.length; }, 0);
+  if (!total) {
     root.innerHTML = '<div class="card"><h2>ミス集（0問）</h2><p class="small muted" style="margin:0">ミスした問題はないよ。その調子！</p></div>';
     return;
   }
-  var byCat = {};
-  ids.forEach(function(id){ var q = qById(id); (byCat[q.category] = byCat[q.category] || []).push(id); });
-  var cats = ALL_CATS.filter(function(c){ return byCat[c]; });
-  Object.keys(byCat).forEach(function(c){ if (cats.indexOf(c) < 0) cats.push(c); });
-  var html = '<div class="card"><h2>ミス集（残り' + ids.length + '問）</h2>' +
-    '<button class="btn block" type="button" id="missAllBtn">まとめて解く（' + ids.length + '問）</button></div>';
-  cats.forEach(function(cat){
-    html += '<div class="card"><h2>' + esc(cat) + '（' + byCat[cat].length + '問）</h2>';
-    byCat[cat].forEach(function(id){
+  var html = '<div class="card"><h2>ミス集（残り' + total + '問）</h2>' +
+    '<button class="btn block" type="button" id="missAllBtn">まとめて解く（' + total + '問）</button></div>';
+  groups.forEach(function(g, gi){
+    html += '<div class="card"><h2>' + esc(g.label) + '（' + g.ids.length + '問）</h2>' +
+      '<button class="btn block" type="button" data-miss-group="' + gi + '" aria-label="' + esc(g.label) + 'のミス' + g.ids.length + '問でもう一度挑戦する">もう一度挑戦する（' + g.ids.length + '問）</button>';
+    g.ids.forEach(function(id){
       var q = qById(id);
       html += '<div class="row" style="padding:9px 0;border-bottom:1px solid var(--line);align-items:flex-start">' +
         '<div class="grow"><div class="small" style="font-weight:700;white-space:pre-wrap">' + (q ? questionHTML(q) : esc(id)) + '</div>' + (q && q.passage ? '<div class="small" style="white-space:pre-wrap;margin-top:4px">' + passageHTML(q) + '</div>' : "") +
-        '<div class="tiny muted">' + esc(cat) + "</div></div></div>";
+        '<div class="tiny muted">' + (q ? esc(q.section) + "・" + esc(q.category) : "") + "</div></div></div>";
     });
     html += "</div>";
   });
   root.innerHTML = html;
   var b = $("missAllBtn");
   if (b) b.addEventListener("click", startMissSession);
+  root.querySelectorAll("[data-miss-group]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var g = groups[Number(btn.dataset.missGroup)];
+      if (g) startMissGroup(g);
+    });
+  });
 }
 function startMissSession(){
   if (!requireName()) return;
   var qs = shuffle(missQuestionIds().map(qById).filter(Boolean));
   if (!qs.length) { toast("ミスした問題はないよ"); renderMiss(); return; }
-  withProgressGuard(function(){ beginMiss(qs, null); });
+  withProgressGuard(function(){ beginMiss(qs, null, null); });
 }
-function beginMiss(qs, session){
+function startMissGroup(group){
+  if (!requireName()) return;
+  /* クリック時点の最新のミスで組み直す（表示後に記録が増減していてもずれない） */
+  var cur = missGroups().filter(function(g){ return g.key === group.key; })[0];
+  if (!cur || !cur.ids.length) { toast("このグループのミスはもうないよ"); renderMiss(); return; }
+  var qs = cur.ids.map(qById).filter(Boolean);
+  /* フル模試は模試の出題順のまま、それ以外はシャッフルして挑戦する */
+  if (cur.key.indexOf("fullMock:") !== 0) qs = shuffle(qs);
+  withProgressGuard(function(){ beginMiss(qs, null, cur.label); });
+}
+function beginMiss(qs, session, groupLabel){
   if (!session) {
-    session = newProgressSession("miss", { questionIds: qs.map(function(q){ return q.id; }) });
+    session = newProgressSession("miss", { questionIds: qs.map(function(q){ return q.id; }),
+      missGroupLabel: groupLabel || null });
     saveProgressSession(session);
   }
+  var label = session.missGroupLabel || groupLabel || null;
   activeProgressSession = session;
   if (currentTab !== "miss") goTab("miss");
   $("missMenu").classList.add("hidden");
-  runQuiz($("missRoot"), { title: "ミス集", mode: "miss", questions: qs, timeLimitSec: null,
+  runQuiz($("missRoot"), { title: label ? "ミス集：" + label : "ミス集", mode: "miss", questions: qs, timeLimitSec: null,
   initialState: session.quiz,
   onProgress: function(snap){ session.quiz = snap; saveProgressSession(session); },
   onQuit: function(snap){
@@ -3201,9 +3309,9 @@ function beginMiss(qs, session){
     clearProgressSession(session.studentId, session.id);
     sum.results.forEach(function(r){ if (r.skipped || !r.correct) registerWrong(r.qid); });
     var skN = countSkipped(sum.results);
-    recordAttempt({ mode: "ミス集", label: "まとめて解く", totalAnswered: sum.answered - skN, totalCorrect: sum.correct, totalSkipped: skN, avgSec: Math.round(sum.avgSec*10)/10, totalSec: Math.round(sum.totalSec), details: sum.results });
+    recordAttempt({ mode: "ミス集", label: label || "まとめて解く", totalAnswered: sum.answered - skN, totalCorrect: sum.correct, totalSkipped: skN, avgSec: Math.round(sum.avgSec*10)/10, totalSec: Math.round(sum.totalSec), details: sum.results });
     $("missRoot").innerHTML = ""; $("missMenu").classList.remove("hidden"); renderMiss();
-    showResult({ title: "ミス集の結果", modeKey: "ミス集", answered: sum.answered - skN, correct: sum.correct, skipped: skN, skippedList: skippedQuestions(sum.results), avgSec: sum.avgSec, extra: "正解した問題はミス集から消えたよ。残った問題はまた解き直そう。", backTab: "miss" });
+    showResult({ title: label ? "ミス集の結果：" + label : "ミス集の結果", modeKey: label ? "ミス集:" + label : "ミス集", answered: sum.answered - skN, correct: sum.correct, skipped: skN, skippedList: skippedQuestions(sum.results), avgSec: sum.avgSec, extra: "正解した問題はミス集から消えたよ。残った問題はまた解き直そう。", backTab: "miss" });
   }});
 }
 
