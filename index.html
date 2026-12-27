@@ -3251,14 +3251,7 @@ function renderMiss(){
     '<button class="btn block" type="button" id="missAllBtn">まとめて解く（' + total + '問）</button></div>';
   groups.forEach(function(g, gi){
     html += '<div class="card"><h2>' + esc(g.label) + '（' + g.ids.length + '問）</h2>' +
-      '<button class="btn block" type="button" data-miss-group="' + gi + '" aria-label="' + esc(g.label) + 'のミス' + g.ids.length + '問でもう一度挑戦する">もう一度挑戦する（' + g.ids.length + '問）</button>';
-    g.ids.forEach(function(id){
-      var q = qById(id);
-      html += '<div class="row" style="padding:9px 0;border-bottom:1px solid var(--line);align-items:flex-start">' +
-        '<div class="grow"><div class="small" style="font-weight:700;white-space:pre-wrap">' + (q ? questionHTML(q) : esc(id)) + '</div>' + (q && q.passage ? '<div class="small" style="white-space:pre-wrap;margin-top:4px">' + passageHTML(q) + '</div>' : "") +
-        '<div class="tiny muted">' + (q ? esc(q.section) + "・" + esc(q.category) : "") + "</div></div></div>";
-    });
-    html += "</div>";
+      '<button class="btn block" type="button" data-miss-group="' + gi + '" aria-label="' + esc(g.label) + 'のミス' + g.ids.length + '問でもう一度挑戦する">もう一度挑戦する（' + g.ids.length + '問）</button></div>';
   });
   root.innerHTML = html;
   var b = $("missAllBtn");
